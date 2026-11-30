@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>极限手速挑战</title>
+<style>
+:root{--bg:#14123a;--panel:#201d57;--coral:#ff5a4e;--yel:#ffe66d;--ink:#f4f2ff;--mut:#a29ddb}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;
+  font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif}
+.scr{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;
+  padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));text-align:center}
+.scr.on{display:flex}
+h1{font-size:34px;line-height:1.25;margin:0 0 12px;font-weight:900}
+p{color:var(--mut);max-width:340px;line-height:1.7;margin:0 0 22px;font-size:15px}
+.btn{font:inherit;font-weight:900;font-size:19px;border:0;border-radius:14px;padding:15px 32px;cursor:pointer;
+  background:var(--coral);color:#fff;box-shadow:0 5px 0 #a82b22}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #a82b22}
+.btn.ghost{background:none;color:var(--mut);box-shadow:none;font-size:15px;padding:10px 14px;font-weight:700}
+.btn:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
+.stamp{display:inline-block;border:3px solid var(--yel);color:var(--yel);padding:2px 12px;border-radius:8px;
+  font-weight:900;transform:rotate(-4deg);margin-bottom:18px}
+
+#hud{position:absolute;top:max(14px,env(safe-area-inset-top));left:22px;right:22px;display:flex;
+  justify-content:space-between;font-weight:900;font-size:20px;font-variant-numeric:tabular-nums}
+#arena{position:absolute;left:12px;right:12px;top:68px;bottom:max(16px,env(safe-area-inset-bottom));
+  border:2px dashed #3d3987;border-radius:20px;overflow:hidden}
+#tg{position:absolute;border:0;padding:0;border-radius:50%;background:var(--yel);
+  box-shadow:0 0 0 7px rgba(255,230,109,.22);cursor:pointer;touch-action:manipulation}
+
+#ad{position:fixed;inset:0;z-index:30;background:#fff3c4;color:#4a3a00;display:none;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center;padding:24px}
+#ad.on{display:flex}
+#ad h2{font-size:30px;margin:0 0 8px}
+#ad p{color:#7a6420}
+#adx{position:absolute;right:12px;top:12px;width:26px;height:26px;border:0;border-radius:50%;background:#bbb;
+  color:#fff;font-size:15px;line-height:26px;padding:0;display:none;cursor:pointer;transition:left .15s,top .15s}
+#adc{position:absolute;right:14px;top:14px;font-size:13px;color:#7a6420}
+#toast{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translate(-50%,-120px);z-index:60;
+  background:var(--yel);color:#2a2400;padding:10px 18px;border-radius:12px;font-weight:900;font-size:15px;
+  max-width:92vw;text-align:center;transition:transform .25s}
+#toast.on{transform:translate(-50%,0)}
+
+#bsod{background:#0b6fd0;color:#fff;align-items:flex-start;text-align:left;padding:8vh 8vw}
+#bsod .sad{font-size:96px;line-height:1;margin-bottom:20px}
+#bsod p{color:#fff;font-size:17px;max-width:420px;margin:0 0 14px}
+#bsod small{font-size:13px;opacity:.85;line-height:1.6;display:block;max-width:420px}
+
+#reel{min-height:96px;width:100%;max-width:340px;display:flex;align-items:center;justify-content:center;
+  background:var(--panel);border:3px solid var(--yel);border-radius:16px;padding:14px;font-weight:900;
+  font-size:19px;line-height:1.4;margin-bottom:18px}
+#mult{color:var(--coral);font-weight:900;font-size:22px;min-height:30px;margin-bottom:6px}
+@media (prefers-reduced-motion:reduce){#toast,#adx{transition:none}}
+</style>
+</head>
+<body>
+<div id="toast"></div>
+
+<section class="scr on" id="start">
+  <div class="stamp">官方认证</div>
+  <h1>极限手速挑战</h1>
+  <p>15 秒内点中 15 次目标即可通关，通关有奖。<br>目标会越来越小，越来越快。<br>历史通关人数：0。</p>
+  <button class="btn" id="go">开始挑战</button>
+</section>
+
+<section class="scr" id="game">
+  <div id="hud"><span id="sc"></span><span id="tm"></span></div>
+  <div id="arena"><button id="tg" aria-label="目标"></button></div>
+</section>
+
+<section class="scr" id="bsod">
+  <div class="sad">:(</div>
+  <p id="bp">你的设备遇到问题，需要重新启动。我们只收集一些错误信息，然后为你重新启动。</p>
+  <p id="bpct">0% 完成</p>
+  <small>如果你想了解详细信息，可以稍后联系老公。<br>错误代码：LAOPO_HAND_TOO_SLOW</small>
+</section>
+
+<section class="scr" id="vd">
+  <h1>挑战失败</h1>
+  <p id="vp">最终成绩无效。<br>根据《家庭游戏公约》第 7 条，失败者须接受惩罚。</p>
+  <div id="reel">？？？</div>
+  <div id="mult"></div>
+  <div id="vb"><button class="btn" id="draw">抽取惩罚</button></div>
+</section>
+
+<section class="scr" id="end">
+  <div class="stamp">已登记</div>
+  <h1>惩罚生效</h1>
+  <p id="ep"></p>
+  <button class="btn" id="again">再来一局（难度已提升）</button>
+</section>
+
+<div id="ad">
+  <span id="adc">广告 <b id="adt">5</b>s</span>
+  <button id="adx" aria-label="关闭广告">×</button>
+  <h2>🎁 福利广告</h2>
+  <p>恭喜触发限时福利！<br>观看完整广告后即可继续挑战。</p>
+  <button class="btn" id="adbait">立即领取</button>
+</div>
+
+<script>
+/* ===== 可修改 ===== */
+const GOAL = 15, SECS = 16;
+const PUN = [
+  "给老公捶背 5 分钟",
+  "用最夸张的语气说三遍“我错了”，并录音发给老公",
+  "今晚电视遥控器归老公，不许抢",
+  "请老公喝一杯奶茶 🧋（不许点最便宜的）"
+];   // 最后一条一定会被“抽中”
+/* ================== */
+
+const $ = s => document.querySelector(s);
+const show = id => document.querySelectorAll(".scr").forEach(e => e.classList.toggle("on", e.id === id));
+let score, left, tmr, mover, rolled, adDone, over, paused, mult = 1, rolls = 0, round = 0, tt;
+
+function flash(t){
+  const el = $("#toast"); el.textContent = t; el.classList.add("on");
+  clearTimeout(tt); tt = setTimeout(() => el.classList.remove("on"), 1800);
+}
+function upd(){
+  $("#sc").textContent = `进度 ${score}/${GOAL}`;
+  $("#tm").textContent = `⏱ ${left.toFixed(1)}`;
+}
+function place(){
+  const a = $("#arena"), t = $("#tg");
+  const s = Math.max(38, 74 - score * 3 - round * 6);
+  t.style.width = t.style.height = s + "px";
+  t.style.left = Math.random() * (a.clientWidth  - s) + "px";
+  t.style.top  = Math.random() * (a.clientHeight - s) + "px";
+}
+
+function start(){
+  score = 0; left = SECS; rolled = adDone = over = paused = false;
+  show("game"); upd(); place();
+  clearInterval(tmr); clearInterval(mover);
+  tmr = setInterval(() => {
+    if (paused || over) return;
+    left = Math.max(0, left - .1); upd();
+    if (left <= 0) crash("时间到！");
+  }, 100);
+  const loop = () => {
+    if (!over && !paused) place();
+    mover = setTimeout(loop, score >= 8 ? 560 : 760);
+  };
+  clearTimeout(mover); loop();
+}
+
+function hit(e){
+  e.preventDefault();
+  if (paused || over) return;
+  score++;
+  if (score === 6 && !rolled){
+    rolled = true; score = 3;
+    flash("⚠ 检测到手速异常，疑似使用外挂，进度扣除 3");
+  } else if (score === 9 && !adDone){
+    adDone = true; ad();
+  } else if (score >= GOAL - 1){
+    upd(); crash("服务器繁忙，成绩上传失败"); return;
+  }
+  upd(); place();
+}
+
+/* 广告：关闭按钮会躲三次，“立即领取”是陷阱 */
+function ad(){
+  paused = true;
+  const x = $("#adx"); let n = 5, dodged = 0;
+  x.style.display = "none"; x.style.right = "12px"; x.style.left = "auto"; x.style.top = "12px";
+  $("#adc").style.display = ""; $("#adt").textContent = n;
+  $("#ad").classList.add("on");
+  const t = setInterval(() => {
+    $("#adt").textContent = --n;
+    if (n <= 0){ clearInterval(t); $("#adc").style.display = "none"; x.style.display = "block"; }
+  }, 1000);
+  const run = e => {
+    if (dodged >= 3) return;
+    e.preventDefault(); dodged++;
+    x.style.right = "auto";
+    x.style.left = 12 + Math.random() * (innerWidth - 50) + "px";
+    x.style.top  = 12 + Math.random() * (innerHeight - 50) + "px";
+  };
+  x.onmouseenter = run; x.ontouchstart = run;
+  x.onclick = () => { if (dodged < 3) return; $("#ad").classList.remove("on"); paused = false; flash("广告已关闭，请继续"); place(); };
+}
+$("#adbait").onclick = () => {
+  score = Math.max(0, score - 2); upd();
+  flash("你点到广告了，进度 -2");
+};
+
+/* 假崩溃 */
+function crash(msg){
+  if (over) return; over = true;
+  $("#ad").classList.remove("on"); clearTimeout(mover);
+  flash(msg);
+  setTimeout(bsod, 900);
+}
+function bsod(){
+  show("bsod");
+  $("#bp").style.display = ""; $("#bpct").textContent = "0% 完成";
+  let n = 0;
+  const t = setInterval(() => {
+    n = Math.min(100, n + 1 + Math.random() * 9);
+    $("#bpct").textContent = Math.floor(n) + "% 完成";
+    if (n >= 100){
+      clearInterval(t);
+      $("#bp").textContent = "……开玩笑的，手机没坏。你输了。";
+      $("#bpct").textContent = "";
+      setTimeout(verdict, 1800);
+    }
+  }, 150);
+  $("#bp").textContent = "你的设备遇到问题，需要重新启动。我们只收集一些错误信息，然后为你重新启动。";
+}
+
+/* 裁决：怎么抽都是最后一条 */
+function verdict(){
+  show("vd"); mult = 1; rolls = 0;
+  $("#reel").textContent = "？？？"; $("#mult").textContent = "";
+  $("#vb").innerHTML = '<button class="btn" id="draw">抽取惩罚</button>';
+  $("#draw").onclick = draw;
+}
+function draw(){
+  $("#vb").innerHTML = ""; let i = 0, k = 0;
+  const t = setInterval(() => {
+    $("#reel").textContent = PUN[i++ % PUN.length];
+    if (++k > 24){
+      clearInterval(t);
+      $("#reel").textContent = PUN[PUN.length - 1];
+      $("#vp").innerHTML = rolls
+        ? `第 ${rolls + 1} 次抽取，结果和上次一样。<br>系统判定你在挣扎。`
+        : "抽取完成，结果不可更改。";
+      $("#vb").innerHTML =
+        '<button class="btn" id="ok">接受惩罚</button><br>' +
+        '<button class="btn ghost" id="no">不接受</button>' +
+        '<button class="btn ghost" id="re">重新抽</button>';
+      $("#ok").onclick = accept;
+      $("#no").onclick = () => {
+        mult = Math.min(8, mult * 2);
+        $("#mult").textContent = `惩罚 ×${mult}`;
+        flash(mult >= 8 ? "已达上限，请接受现实" : "拒绝无效，惩罚翻倍");
+      };
+      $("#re").onclick = () => { rolls++; draw(); };
+    }
+  }, 90);
+}
+function accept(){
+  show("end");
+  $("#ep").innerHTML =
+    `请执行${mult > 1 ? `（×${mult}）` : ""}：<br><b style="color:#fff">${PUN[PUN.length - 1]}</b><br><br>` +
+    `本局共被驳回的挣扎：${rolls + Math.log2(mult)} 次。<br>完成后截图发给老公验收。`;
+}
+
+$("#tg").addEventListener("pointerdown", hit);
+$("#go").onclick = () => { round = 0; start(); };
+$("#again").onclick = () => { round++; start(); };
+</script>
+</body>
+</html>
