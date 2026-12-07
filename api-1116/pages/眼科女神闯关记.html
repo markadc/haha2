@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>眼科女神闯关记</title>
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e3f3f7;--card:#fbfeff;--ink:#0f2f3a;--hot:#ff5d7a;--hot-ink:#fff;--blue:#1b8aa6;--soft:#bfe3ec;--mint:#25b07a;--muted:#4f7886;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1f26;--card:#14303a;--ink:#e6f6fa;--hot:#ff7d95;--hot-ink:#0d1f26;--blue:#5cc4de;--soft:#235564;--mint:#4fd6a0;--muted:#9fc9d6;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1f26;--card:#14303a;--ink:#e6f6fa;--hot:#ff7d95;--hot-ink:#0d1f26;--blue:#5cc4de;--soft:#235564;--mint:#4fd6a0;--muted:#9fc9d6;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:"ZCOOL KuaiLe","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;display:flex;justify-content:center;padding:18px;overflow-x:hidden}
+.wrap{width:100%;max-width:440px}
+.dots{display:flex;justify-content:center;gap:12px;margin:6px 0 14px;font-size:26px}
+.dots span{filter:grayscale(1);opacity:.35;transition:.3s}
+.dots span.done{filter:none;opacity:1}
+.dots span.now{filter:none;opacity:1;transform:scale(1.25)}
+.card{background:var(--card);border:3px solid var(--soft);border-radius:26px;padding:22px 18px;text-align:center}
+h1{font-size:26px;font-weight:400;margin:0 0 6px}
+.hint{color:var(--muted);font-size:16px;line-height:1.5;margin:0 0 14px;min-height:24px}
+.score{font-size:18px;margin-bottom:10px}
+button{font:inherit;border:0;border-radius:16px;cursor:pointer;background:var(--soft);color:var(--ink);padding:12px 14px;font-size:18px}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+button.main{background:var(--hot);color:var(--hot-ink)}
+.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.chart{height:150px;display:flex;align-items:center;justify-content:center;font-family:Arial,Helvetica,sans-serif;font-weight:900;border-radius:18px;background:#fff;color:#111;margin-bottom:14px}
+.chart span{display:inline-block;line-height:1;transition:transform .15s}
+.pad{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(3,56px);gap:8px;justify-content:center}
+.pad button{font-size:26px;padding:0}
+.cg{display:grid;gap:6px;width:min(300px,100%);margin:0 auto}
+.cg button{aspect-ratio:1;padding:0;border-radius:10px}
+.arena{position:relative;height:300px;border-radius:18px;background:#05151b;overflow:hidden;touch-action:manipulation;user-select:none}
+.fix{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#f5d36b;font-size:34px;pointer-events:none}
+.flash{position:absolute;width:52px;height:52px;padding:0;font-size:30px;border-radius:50%;background:#f5d36b;transform:translate(-50%,-50%)}
+.match{display:grid;grid-template-columns:1fr 1.5fr;gap:8px}
+.match button{font-size:15px;line-height:1.35;padding:10px 8px;min-height:62px}
+.match .sel{background:var(--blue);color:#fff}
+.match .ok{background:var(--mint);color:#fff;pointer-events:none}
+canvas{width:100%;border-radius:18px;background:var(--bg);touch-action:none;display:block}
+.toast{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:var(--mint);color:#fff;font-size:30px;padding:16px 30px;border-radius:22px;z-index:40;pointer-events:none}
+.ticket{border:3px dashed var(--hot);border-radius:18px;padding:11px;margin:9px 0;font-size:18px;line-height:1.4}
+.heart{position:fixed;top:-40px;z-index:30;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.heart{display:none}.shake{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="dots" id="dots"></div>
+  <main class="card">
+    <h1 id="title"></h1>
+    <p class="hint" id="hint"></p>
+    <div id="stage"></div>
+  </main>
+</div>
+<script>
+(function(){
+  var $=function(s){return document.querySelector(s)};
+  var stage=$('#stage'),title=$('#title'),hint=$('#hint'),dots=$('#dots');
+  var cleanup=[],lv=0,N=5;
+  function rnd(a){return a[Math.floor(Math.random()*a.length)]}
+  function head(t,h){title.textContent=t;hint.textContent=h}
+  function shake(el){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')}
+  function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
+  function drawDots(){dots.innerHTML='';
+    for(var i=0;i<N;i++){var s=document.createElement('span');s.textContent='👁️';s.className=i<lv?'done':(i===lv?'now':'');dots.appendChild(s)}}
+  function go(n){cleanup.forEach(function(f){f()});cleanup=[];lv=n;stage.innerHTML='';drawDots();if(n>=N){finish();return}levels[n]()}
+  function pass(){var t=document.createElement('div');t.className='toast';t.textContent='过关！🎉';document.body.appendChild(t);
+    setTimeout(function(){t.remove();go(lv+1)},900)}
+  function hearts(n){var set=['💗','💖','👁️','🌹','😘'];
+    for(var i=0;i<n;i++){var d=document.createElement('div');d.className='heart';d.textContent=set[i%5];
+      d.style.left=Math.random()*100+'vw';d.style.fontSize=(18+Math.random()*26)+'px';
+      d.style.animationDuration=(2.5+Math.random()*2.5)+'s';d.style.animationDelay=Math.random()*1.2+'s';
+      document.body.appendChild(d);setTimeout(function(e){e.remove()},7000,d)}}
+
+  var levels=[
+    /* 1 视力表 */
+    function(){
+      head('第 1 关：视力表 E','E 的开口朝哪边，就点哪个方向');
+      var sizes=[84,64,46,32,22],labels=['0.1','0.3','0.5','0.8','1.0'],r=0,ang;
+      stage.innerHTML='<div class="chart" id="ch"><span id="e">E</span></div><div class="pad"><span></span><button data-a="270">⬆️</button><span></span><button data-a="180">⬅️</button><span></span><button data-a="0">➡️</button><span></span><button data-a="90">⬇️</button><span></span></div>';
+      var e=$('#e'),ch=$('#ch');
+      function next(){ang=[0,90,180,270][Math.floor(Math.random()*4)];e.style.fontSize=sizes[r]+'px';e.style.transform='rotate('+ang+'deg)';
+        hint.textContent='当前视力行：'+labels[r]+'（'+(r+1)+' / 5）'}
+      stage.querySelectorAll('.pad button').forEach(function(b){b.onclick=function(){
+        if(+b.dataset.a===ang){r++;if(r>=5){hint.textContent='视力 1.0，眼科医生的火眼金睛！';pass()}else next()}
+        else{shake(ch);hint.textContent=rnd(['看错啦！医生也要多验光～','这行再看看，别眯眼！','老公在旁边偷笑呢'])}
+      }});
+      next();
+    },
+    /* 2 色觉 */
+    function(){
+      head('第 2 关：色觉检查','找出颜色不一样的那一块');
+      var r=0,deltas=[22,15,10,7,5],hue;
+      function round(){
+        var n=r+2,odd=Math.floor(Math.random()*n*n);hue=Math.floor(Math.random()*360);
+        hint.textContent='第 '+(r+1)+' / 5 轮，越往后越难';
+        stage.innerHTML='<div class="cg" id="g" style="grid-template-columns:repeat('+n+',1fr)"></div>';
+        for(var i=0;i<n*n;i++){var b=document.createElement('button');
+          b.style.background='hsl('+hue+',60%,'+(i===odd?55+deltas[r]:55)+'%)';b.setAttribute('aria-label','色块');
+          b.onclick=(function(i){return function(){
+            if(i===odd){r++;if(r>=5)pass();else round()}else{shake($('#g'));hint.textContent='不对哦，再瞅瞅！'}}})(i);
+          $('#g').appendChild(b)}
+      }
+      round();
+    },
+    /* 3 视野 */
+    function(){
+      head('第 3 关：视野检查','眼睛盯住中心，周边亮灯就点，点够 8 次');
+      var goal=8,hit=0;
+      stage.innerHTML='<div class="score">已发现 <b id="sc">0</b> / '+goal+'</div><div class="arena" id="ar"><div class="fix">＋</div></div>';
+      var ar=$('#ar'),sc=$('#sc'),tm;
+      function spawn(){
+        var w=ar.clientWidth,h=ar.clientHeight,x,y;
+        do{x=30+Math.random()*(w-60);y=30+Math.random()*(h-60)}while(Math.hypot(x-w/2,y-h/2)<60);
+        var b=document.createElement('button');b.className='flash';b.textContent=hit%3===2?'💗':'';
+        b.style.left=x+'px';b.style.top=y+'px';b.setAttribute('aria-label','光点');
+        b.onpointerdown=function(ev){ev.preventDefault();hit++;sc.textContent=hit;b.remove();
+          if(hit>=goal){clearTimeout(tm);pass()}else{clearTimeout(tm);tm=setTimeout(spawn,500)}};
+        ar.appendChild(b);
+        clearTimeout(tm);tm=setTimeout(function(){b.remove();tm=setTimeout(spawn,400)},hit<4?1300:900);
+      }
+      tm=setTimeout(spawn,600);
+      cleanup.push(function(){clearTimeout(tm)});
+    },
+    /* 4 病症配对 */
+    function(){
+      head('第 4 关：病症配对','先点左边的病，再点右边对应的描述');
+      var pairs=[['白内障','晶状体变浑浊，看东西像蒙了层雾'],['青光眼','眼压升高，会损伤视神经'],['近视','成像落在视网膜前，看远模糊'],['结膜炎','眼白发红，分泌物多'],['干眼症','盯着手机忘记眨眼的老公']];
+      var right=pairs.slice().sort(function(){return Math.random()-.5});
+      stage.innerHTML='<div class="match" id="m"></div>';
+      var m=$('#m'),sel=null,left=[],rt=[],done=0;
+      for(var i=0;i<5;i++){
+        var a=document.createElement('button');a.textContent=pairs[i][0];a.dataset.k=pairs[i][0];left.push(a);
+        var b=document.createElement('button');b.textContent=right[i][1];b.dataset.k=right[i][0];rt.push(b);
+        m.appendChild(a);m.appendChild(b);
+        a.onclick=(function(a){return function(){if(a.classList.contains('ok'))return;left.forEach(function(x){x.classList.remove('sel')});a.classList.add('sel');sel=a}})(a);
+        b.onclick=(function(b){return function(){
+          if(!sel){hint.textContent='先选左边的病名～';return}
+          if(sel.dataset.k===b.dataset.k){sel.className='ok';b.className='ok';sel=null;done++;hint.textContent='配对成功！';if(done>=5)pass()}
+          else{shake(b);hint.textContent=rnd(['不对，医生再想想～','这个可不能乱诊断！'])}}})(b);
+      }
+    },
+    /* 5 稳手手术 */
+    function(){
+      head('终极关：显微手术','按住起点，沿着通道一路滑到终点，手别抖！');
+      stage.innerHTML='<canvas id="cv"></canvas><div class="hint" style="margin:12px 0 0" id="st">从左边 🟢 开始</div>';
+      var cv=$('#cv'),ctx=cv.getContext('2d'),dpr=window.devicePixelRatio||1;
+      var W=Math.min(stage.clientWidth,400),H=240;
+      cv.style.height=H+'px';cv.width=W*dpr;cv.height=H*dpr;ctx.scale(dpr,dpr);
+      var pts=[],i,T=22;
+      for(i=0;i<=120;i++){var t=i/120;pts.push([26+t*(W-52),H/2+Math.sin(t*Math.PI*3)*70*Math.sin(t*Math.PI*.5+.4)])}
+      var trace=[],on=false;
+      function dist(x,y){var d=1e9;for(var k=0;k<pts.length;k++){var q=Math.hypot(x-pts[k][0],y-pts[k][1]);if(q<d)d=q}return d}
+      function draw(){
+        ctx.clearRect(0,0,W,H);ctx.lineCap='round';ctx.lineJoin='round';
+        ctx.strokeStyle=css('--soft');ctx.lineWidth=T*2;ctx.beginPath();pts.forEach(function(p,k){k?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])});ctx.stroke();
+        ctx.font='24px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.fillText('🟢',pts[0][0],pts[0][1]);ctx.fillText('🏁',pts[120][0],pts[120][1]);
+        if(trace.length){ctx.strokeStyle=css('--hot');ctx.lineWidth=5;ctx.beginPath();trace.forEach(function(p,k){k?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])});ctx.stroke()}
+      }
+      function pos(e){var r=cv.getBoundingClientRect();return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]}
+      function fail(){on=false;trace=[];shake(cv);$('#st').textContent=rnd(['手抖啦！重新来，稳住～','碰到眼球壁了！别紧张，再来','老公：我的眼睛禁不起这样抖啊！']);draw()}
+      cv.onpointerdown=function(e){e.preventDefault();var p=pos(e);
+        if(Math.hypot(p[0]-pts[0][0],p[1]-pts[0][1])<T){on=true;trace=[p];cv.setPointerCapture(e.pointerId);$('#st').textContent='稳住……'}
+        else $('#st').textContent='要从 🟢 起点开始哦';draw()};
+      cv.onpointermove=function(e){if(!on)return;var p=pos(e);
+        if(dist(p[0],p[1])>T){fail();return}
+        trace.push(p);draw();
+        if(Math.hypot(p[0]-pts[120][0],p[1]-pts[120][1])<T){on=false;$('#st').textContent='手术成功！';pass()}};
+      cv.onpointerup=cv.onpointercancel=function(){if(on){on=false;trace=[];$('#st').textContent='中途松手啦，重来！';draw()}};
+      draw();
+    }
+  ];
+
+  function finish(){
+    head('手术成功！恭喜主任医师 👑','闯关奖励已发放，请查收');
+    stage.innerHTML='<div class="ticket">🥣 免洗碗券 × 3</div><div class="ticket">🧋 奶茶券 × 1</div><div class="ticket">📵 老公保证：睡前少刷手机，多眨眼</div><div class="ticket">🏆 “首席护眼女神”终身荣誉证书</div><p class="hint" style="margin-top:12px">所有奖励永久有效，解释权归老婆。</p><button class="main" id="re">再玩一次</button>';
+    hearts(40);$('#re').onclick=function(){go(0)};
+  }
+  go(0);
+})();
+</script>
+</body>
+</html>
