@@ -848,22 +848,42 @@ video {
     }
   });
 
-  // 3. 轻盈的跨年烟花与鎏金漂浮光尘（尊重 prefers-reduced-motion 与手动暂停）
+  // 3. 持续从地面发射升空并炸开的跨年烟花引擎 + 鎏金星尘（尊重 prefers-reduced-motion 与手动暂停）
   const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   let fxPaused = reducedMotionQuery.matches;
   let width = 0;
   let height = 0;
   let dpr = 1;
 
-  const palette = ['#fff3c4', '#f6d58e', '#ff9f43', '#ff5e57', '#ffd369', '#ff85a1'];
+  const palettes = [
+    ['#fff4cc', '#f6d58e', '#ff9f43'], // 鎏金暖橙
+    ['#ffe8d6', '#ff6b6b', '#ff9f43'], // 宫墙朱红配金
+    ['#fff7d6', '#ffd369', '#ff85a1'], // 绯粉香槟金
+    ['#fff8e1', '#f9c74f', '#f3722c'], // 炙金琥珀
+  ];
+  const rockets = [];
   const particles = [];
+  const flashes = [];
   const embers = [];
+
+  const ROCKET_GRAVITY = 0.135;
+  const MAX_ROCKETS = 10;
+  const MAX_PARTICLES = 460;
+
+  let lastFrameTs = 0;
+  let nextAutoLaunchTs = 0;
+  let lastSide = 0; // 交替照顾左右两侧夜空
 
   function syncPauseUI() {
     document.body.classList.toggle('effects-paused', fxPaused);
     toggleFxBtn.textContent = fxPaused ? '开启特效' : '暂停特效';
     if (fxPaused) {
+      rockets.length = 0;
+      particles.length = 0;
+      flashes.length = 0;
       ctx.clearRect(0, 0, width, height);
+    } else {
+      nextAutoLaunchTs = performance.now() + 160;
     }
   }
 
@@ -892,21 +912,140 @@ video {
     }
   }
 
-  function spawnFirework(x, y, count = 36) {
+  function pickSkyTarget() {
+    const roll = Math.random();
+    // 大多数烟花落在视频左右两侧开阔夜空，少量打向视频上方高空
+    if (roll < 0.78) {
+      lastSide = lastSide === 0 ? 1 : 0;
+      const side = Math.random() < 0.72 ? lastSide : (1 - lastSide);
+      const tx = side === 0
+        ? width * (0.07 + Math.random() * 0.21)
+        : width * (0.72 + Math.random() * 0.21);
+      const ty = height * (0.14 + Math.random() * 0.38);
+      return [tx, ty];
+    }
+    return [
+      width * (0.32 + Math.random() * 0.36),
+      height * (0.09 + Math.random() * 0.14),
+    ];
+  }
+
+  function launchRocket(targetX, targetY, options = {}) {
+    if (fxPaused || rockets.length >= MAX_ROCKETS) return;
+    const clampedX = Math.max(24, Math.min(width - 24, targetX));
+    const clampedY = Math.max(48, Math.min(height * 0.74, targetY));
+    const startY = height + 8;
+    const drift = (Math.random() - 0.5) * Math.min(110, width * 0.12);
+    const startX = Math.max(18, Math.min(width - 18, clampedX + drift));
+
+    const dy = Math.max(90, startY - clampedY);
+    const vy = -Math.sqrt(2 * ROCKET_GRAVITY * dy);
+    const flightFrames = Math.max(24, Math.abs(vy) / ROCKET_GRAVITY);
+    const vx = (clampedX - startX) / flightFrames;
+
+    const palette = options.palette || palettes[Math.floor(Math.random() * palettes.length)];
+    const styles = ['chrysanthemum', 'double', 'willow'];
+    const style = options.style || styles[Math.floor(Math.random() * styles.length)];
+
+    rockets.push({
+      x: startX,
+      y: startY,
+      vx,
+      vy,
+      targetY: clampedY,
+      palette,
+      style,
+      scale: options.scale || (0.9 + Math.random() * 0.32),
+      trail: [{ x: startX, y: startY }],
+    });
+  }
+
+  function explodeFirework(x, y, style, palette, scale = 1) {
     if (fxPaused) return;
-    const baseHueColor = palette[Math.floor(Math.random() * palette.length)];
-    for (let i = 0; i < count; i++) {
-      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.2;
-      const speed = 1.4 + Math.random() * 3.4;
-      particles.push({
-        x,
-        y,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed - 0.4,
-        life: 1,
-        decay: 0.013 + Math.random() * 0.012,
-        size: 1.5 + Math.random() * 2.2,
-        color: i % 3 === 0 ? '#fff7d6' : baseHueColor,
+    const primary = palette[1];
+    const accent = palette[2];
+    const bright = palette[0];
+
+    flashes.push({
+      x,
+      y,
+      r: 8,
+      maxR: (54 + Math.random() * 24) * scale,
+      alpha: 0.34,
+      color: primary,
+    });
+
+    const pushBurst = (count, speedMin, speedMax, opts) => {
+      const budget = MAX_PARTICLES - particles.length;
+      const actual = Math.max(0, Math.min(count, budget));
+      for (let i = 0; i < actual; i++) {
+        const angle = (Math.PI * 2 * i) / actual + (Math.random() - 0.5) * 0.22;
+        const speed = (speedMin + Math.random() * (speedMax - speedMin)) * scale;
+        const color = i % 4 === 0 ? bright : (i % 2 === 0 ? opts.colorA : opts.colorB);
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          drag: opts.drag,
+          gravity: opts.gravity,
+          life: 1,
+          decay: opts.decay + Math.random() * opts.decayJitter,
+          size: opts.size + Math.random() * 1.1,
+          color,
+          twinkle: opts.twinkle,
+          trail: [{ x, y }],
+          maxTrail: opts.maxTrail,
+        });
+      }
+    };
+
+    if (style === 'double') {
+      pushBurst(38, 2.2, 4.4, {
+        colorA: primary,
+        colorB: accent,
+        drag: 0.974,
+        gravity: 0.052,
+        decay: 0.012,
+        decayJitter: 0.008,
+        size: 1.6,
+        twinkle: true,
+        maxTrail: 5,
+      });
+      pushBurst(22, 1.0, 2.1, {
+        colorA: bright,
+        colorB: primary,
+        drag: 0.968,
+        gravity: 0.042,
+        decay: 0.015,
+        decayJitter: 0.008,
+        size: 1.4,
+        twinkle: false,
+        maxTrail: 4,
+      });
+    } else if (style === 'willow') {
+      pushBurst(44, 1.8, 3.9, {
+        colorA: '#f6d58e',
+        colorB: '#ffae42',
+        drag: 0.965,
+        gravity: 0.072,
+        decay: 0.0095,
+        decayJitter: 0.0055,
+        size: 1.5,
+        twinkle: true,
+        maxTrail: 8,
+      });
+    } else {
+      pushBurst(48, 1.6, 4.2, {
+        colorA: primary,
+        colorB: accent,
+        drag: 0.975,
+        gravity: 0.055,
+        decay: 0.0125,
+        decayJitter: 0.0085,
+        size: 1.6,
+        twinkle: true,
+        maxTrail: 6,
       });
     }
   }
@@ -914,13 +1053,18 @@ video {
   function launchCelebrationSalvo() {
     if (fxPaused) return;
     const spots = [
-      [width * 0.16, height * 0.22],
-      [width * 0.84, height * 0.22],
-      [width * 0.22, height * 0.72],
-      [width * 0.78, height * 0.72],
+      [width * 0.14, height * 0.2],
+      [width * 0.86, height * 0.2],
+      [width * 0.24, height * 0.34],
+      [width * 0.76, height * 0.34],
     ];
     spots.forEach(([sx, sy], idx) => {
-      window.setTimeout(() => spawnFirework(sx, sy, 32), idx * 210);
+      window.setTimeout(() => {
+        launchRocket(sx, sy, {
+          style: idx < 2 ? 'double' : 'willow',
+          scale: 1.15,
+        });
+      }, idx * 170);
     });
   }
 
@@ -946,15 +1090,32 @@ video {
     }, 2400);
   }
 
-  function tick() {
-    if (!fxPaused) {
+  function tick(ts) {
+    if (!lastFrameTs) lastFrameTs = ts;
+    const dt = Math.min(48, Math.max(0, ts - lastFrameTs));
+    lastFrameTs = ts;
+    const step = dt / 16.6667 || 1;
+
+    if (!fxPaused && !document.hidden) {
+      // 默认持续从地面自动发射烟花
+      if (ts >= nextAutoLaunchTs) {
+        const [tx, ty] = pickSkyTarget();
+        launchRocket(tx, ty);
+        // 约 30% 概率错峰再发射一发形成双响
+        if (Math.random() < 0.3) {
+          const [tx2, ty2] = pickSkyTarget();
+          window.setTimeout(() => launchRocket(tx2, ty2), 230);
+        }
+        nextAutoLaunchTs = ts + 820 + Math.random() * 720;
+      }
+
       ctx.clearRect(0, 0, width, height);
 
-      // 绘制缓缓上升的暖金星尘
+      // 1) 缓缓上升的暖金星尘
       for (const e of embers) {
-        e.x += e.vx + Math.sin(e.phase) * 0.12;
-        e.y += e.vy;
-        e.phase += 0.018;
+        e.x += (e.vx + Math.sin(e.phase) * 0.12) * step;
+        e.y += e.vy * step;
+        e.phase += 0.018 * step;
         if (e.y < -10) {
           e.y = height + 10;
           e.x = Math.random() * width;
@@ -966,22 +1127,120 @@ video {
         ctx.fill();
       }
 
-      // 绘制烟花粒子
+      // 2) 炸裂瞬间的柔和暖光晕
+      for (let i = flashes.length - 1; i >= 0; i--) {
+        const f = flashes[i];
+        f.r += (f.maxR - f.r) * 0.18 * step;
+        f.alpha -= 0.022 * step;
+        if (f.alpha <= 0.01) {
+          flashes.splice(i, 1);
+          continue;
+        }
+        const grad = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r);
+        grad.addColorStop(0, f.color);
+        grad.addColorStop(1, 'rgba(255, 180, 90, 0)');
+        ctx.globalAlpha = Math.max(0, f.alpha);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // 3) 从地面升空的礼花弹与金橙尾迹
+      ctx.lineCap = 'round';
+      for (let i = rockets.length - 1; i >= 0; i--) {
+        const r = rockets[i];
+        r.x += r.vx * step;
+        r.y += r.vy * step;
+        r.vy += ROCKET_GRAVITY * step;
+        r.trail.push({ x: r.x, y: r.y });
+        if (r.trail.length > 12) r.trail.shift();
+
+        // 升空拖尾火花
+        if (particles.length < MAX_PARTICLES && Math.random() < 0.45) {
+          particles.push({
+            x: r.x + (Math.random() - 0.5) * 2,
+            y: r.y + 2,
+            vx: (Math.random() - 0.5) * 0.6,
+            vy: 0.4 + Math.random() * 0.7,
+            drag: 0.96,
+            gravity: 0.03,
+            life: 0.55,
+            decay: 0.035,
+            size: 1.1,
+            color: '#ffd98e',
+            twinkle: false,
+            trail: [{ x: r.x, y: r.y }],
+            maxTrail: 2,
+          });
+        }
+
+        // 绘制彗星尾迹
+        for (let t = 1; t < r.trail.length; t++) {
+          const prev = r.trail[t - 1];
+          const curr = r.trail[t];
+          const ratio = t / r.trail.length;
+          ctx.globalAlpha = ratio * 0.78;
+          ctx.strokeStyle = ratio > 0.65 ? '#fff3cc' : '#ffad4d';
+          ctx.lineWidth = 1.1 + ratio * 1.9;
+          ctx.beginPath();
+          ctx.moveTo(prev.x, prev.y);
+          ctx.lineTo(curr.x, curr.y);
+          ctx.stroke();
+        }
+
+        // 礼花弹高亮弹头
+        ctx.globalAlpha = 0.98;
+        ctx.fillStyle = '#fff8dc';
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (r.vy >= -0.65 || r.y <= r.targetY) {
+          explodeFirework(r.x, r.y, r.style, r.palette, r.scale);
+          rockets.splice(i, 1);
+        }
+      }
+      ctx.globalAlpha = 1;
+
+      // 4) 炸开后的烟花拖尾粒子
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vx *= 0.982;
-        p.vy = p.vy * 0.982 + 0.048;
-        p.life -= p.decay;
+        const dragPow = Math.pow(p.drag, step);
+        p.vx *= dragPow;
+        p.vy = p.vy * dragPow + p.gravity * step;
+        p.x += p.vx * step;
+        p.y += p.vy * step;
+        p.life -= p.decay * step;
+
         if (p.life <= 0) {
           particles.splice(i, 1);
           continue;
         }
-        ctx.globalAlpha = Math.max(0, p.life);
+
+        p.trail.push({ x: p.x, y: p.y });
+        if (p.trail.length > p.maxTrail) p.trail.shift();
+
+        const shimmer = p.twinkle && p.life < 0.45 ? (0.65 + 0.35 * Math.sin(ts * 0.025 + i)) : 1;
+        const alpha = Math.max(0, p.life * shimmer);
+
+        // 粒子曳光尾迹
+        if (p.trail.length > 1) {
+          const tail = p.trail[0];
+          ctx.globalAlpha = alpha * 0.55;
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = Math.max(0.8, p.size * (0.4 + p.life * 0.6));
+          ctx.beginPath();
+          ctx.moveTo(tail.x, tail.y);
+          ctx.lineTo(p.x, p.y);
+          ctx.stroke();
+        }
+
+        ctx.globalAlpha = alpha;
         ctx.fillStyle = p.color;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size * (0.5 + p.life * 0.5), 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, p.size * (0.45 + p.life * 0.55), 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.globalAlpha = 1;
@@ -994,9 +1253,15 @@ video {
       fxPaused = false;
       syncPauseUI();
     }
-    spawnFirework(width * (0.14 + Math.random() * 0.18), height * (0.18 + Math.random() * 0.22), 38);
+    launchRocket(width * (0.14 + Math.random() * 0.16), height * (0.16 + Math.random() * 0.18), {
+      style: 'double',
+      scale: 1.18,
+    });
     window.setTimeout(() => {
-      spawnFirework(width * (0.68 + Math.random() * 0.18), height * (0.18 + Math.random() * 0.22), 38);
+      launchRocket(width * (0.7 + Math.random() * 0.16), height * (0.16 + Math.random() * 0.18), {
+        style: 'willow',
+        scale: 1.18,
+      });
     }, 180);
     showWish();
   });
@@ -1006,10 +1271,21 @@ video {
     syncPauseUI();
   });
 
-  // 点击页面空白背景处，也能在指尖放一朵烟花
+  // 点击页面空白背景处，从地面发射一发礼花直奔点击位置炸开
   document.addEventListener('pointerdown', (e) => {
     if (e.target.closest('video, button, a')) return;
-    spawnFirework(e.clientX, e.clientY, 28);
+    if (fxPaused) {
+      fxPaused = false;
+      syncPauseUI();
+    }
+    launchRocket(e.clientX, e.clientY, { scale: 1.08 });
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      lastFrameTs = performance.now();
+      nextAutoLaunchTs = lastFrameTs + 350;
+    }
   });
 
   resizeCanvas();
@@ -1020,12 +1296,15 @@ video {
     seedEmbers();
   });
 
-  // 页面入场先在左右夜空轻放两朵迎新烟花
+  // 页面入场立刻从地面左右升空两发开场烟花
   if (!fxPaused) {
     window.setTimeout(() => {
-      spawnFirework(width * 0.18, height * 0.24, 30);
-      spawnFirework(width * 0.82, height * 0.24, 30);
-    }, 450);
+      launchRocket(width * 0.17, height * 0.22, { style: 'double', scale: 1.1 });
+    }, 180);
+    window.setTimeout(() => {
+      launchRocket(width * 0.83, height * 0.22, { style: 'willow', scale: 1.1 });
+    }, 420);
+    nextAutoLaunchTs = performance.now() + 1400;
   }
 
   window.requestAnimationFrame(tick);
