@@ -114,7 +114,7 @@ body::before {
 }
 
 body.effects-paused .lantern,
-body.effects-paused .name-chars,
+body.effects-paused .name-chars span,
 body.effects-paused .stage-frame,
 body.effects-paused .spark-dot {
   animation-play-state: paused !important;
@@ -238,8 +238,8 @@ body.effects-paused .spark-dot {
   align-items: center;
   justify-content: space-between;
   align-self: center;
-  height: clamp(276px, 40dvh, 336px);
-  padding: clamp(14px, 2.2vh, 24px) clamp(8px, 1.4vw, 18px);
+  min-height: clamp(210px, 42dvh, 336px);
+  padding: clamp(14px, 2.2dvh, 22px) clamp(8px, 1.4vw, 18px);
   border-radius: 16px;
   background:
     linear-gradient(180deg, rgba(146, 22, 34, 0.88) 0%, rgba(92, 13, 24, 0.92) 100%);
@@ -285,12 +285,21 @@ body.effects-paused .spark-dot {
 }
 
 .name-chars {
-  writing-mode: vertical-rl;
-  text-orientation: upright;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: clamp(8px, 1.4dvh, 14px) 0;
   font-family: var(--font-brush);
-  font-size: clamp(1.75rem, 1.15rem + 2.5vw, 3rem);
-  line-height: 1;
-  margin: clamp(8px, 1.5vh, 14px) 0;
+  font-size: clamp(1.35rem, min(4.2vw, 5.2dvh), 2.75rem);
+  line-height: 1.05;
+  user-select: none;
+}
+
+.name-chars span {
+  display: block;
+  text-align: center;
   color: var(--gold-bright);
   background: linear-gradient(
     180deg,
@@ -305,25 +314,22 @@ body.effects-paused .spark-dot {
   background-clip: text;
   -webkit-text-fill-color: transparent;
   filter: drop-shadow(0 2px 10px rgba(255, 184, 78, 0.36));
-  user-select: none;
 }
 
-/* 三字与两字分别调字距，使左右高度和谐对称 */
+/* 三字与两字分别调垂直间距，使左右牌匾视觉高度对称平衡 */
 .couplet--left .name-chars {
-  letter-spacing: 0.24em;
-  text-indent: 0.24em;
+  gap: 0.22em;
 }
 
 .couplet--right .name-chars {
-  letter-spacing: 0.6em;
-  text-indent: 0.6em;
+  gap: 0.58em;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .name-chars {
+  .name-chars span {
     animation: gold-shimmer 4.6s ease-in-out infinite;
   }
-  .couplet--right .name-chars {
+  .couplet--right .name-chars span {
     animation-delay: -2.3s;
   }
 }
@@ -583,21 +589,19 @@ video {
   .couplet {
     padding: 12px 5px;
     border-radius: 12px;
-    height: clamp(180px, 28dvh, 224px);
+    min-height: clamp(176px, 28dvh, 232px);
   }
 
   .name-chars {
-    font-size: clamp(1.38rem, 5.2vw, 1.85rem);
+    font-size: clamp(1.25rem, min(4.8vw, 4.4dvh), 1.8rem);
   }
 
   .couplet--left .name-chars {
-    letter-spacing: 0.16em;
-    text-indent: 0.16em;
+    gap: 0.16em;
   }
 
   .couplet--right .name-chars {
-    letter-spacing: 0.42em;
-    text-indent: 0.42em;
+    gap: 0.44em;
   }
 
   .couplet-ornament {
@@ -701,7 +705,11 @@ video {
       <svg class="couplet-ornament" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <path d="M12 2L14.6 9.4L22 12L14.6 14.6L12 22L9.4 14.6L2 12L9.4 9.4Z"/>
       </svg>
-      <div class="name-chars">孙伟希</div>
+      <div class="name-chars" aria-hidden="true">
+        <span>孙</span>
+        <span>伟</span>
+        <span>希</span>
+      </div>
       <span class="seal" aria-hidden="true">喜</span>
       <span class="spark-dot" aria-hidden="true"></span>
     </aside>
@@ -732,7 +740,10 @@ video {
       <svg class="couplet-ornament" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <path d="M12 2L14.6 9.4L22 12L14.6 14.6L12 22L9.4 14.6L2 12L9.4 9.4Z"/>
       </svg>
-      <div class="name-chars">王拓</div>
+      <div class="name-chars" aria-hidden="true">
+        <span>王</span>
+        <span>拓</span>
+      </div>
       <span class="seal" aria-hidden="true">乐</span>
       <span class="spark-dot" aria-hidden="true"></span>
     </aside>
