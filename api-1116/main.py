@@ -1,4 +1,5 @@
 import argparse
+from collections import defaultdict
 from dataclasses import dataclass
 import hashlib
 import hmac
@@ -6,10 +7,11 @@ import html
 import os
 from pathlib import Path
 import secrets
+import time
 import tomllib
 from urllib.parse import quote
 
-from fastapi import Cookie, FastAPI, HTTPException
+from fastapi import Cookie, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -24,7 +26,53 @@ ACCESS_KEY = os.getenv("SWX_ACCESS_KEY", "wsxg")
 COOKIE_NAME = "swx_auth"
 COOKIE_SECRET = os.getenv("SWX_COOKIE_SECRET") or secrets.token_hex(32)
 
-app = FastAPI(title="SWX")
+ALLOWED_MEDIA_FILES = frozenset({"swx-wt-2027.mp4"})
+VERIFY_WINDOW_SECONDS = 300
+VERIFY_MAX_FAILURES = 15
+_verify_failures: dict[str, list[float]] = defaultdict(list)
+
+
+def _is_allowed_request(method: str, path: str) -> bool:
+    """Allow only explicitly configured pages, their media assets, and /verify."""
+    if method == "POST":
+        return path == "/verify"
+    if method not in ("GET", "HEAD"):
+        return False
+    if path in ("/", "/swx-wt-2027"):
+        return True
+    if path.startswith("/media/"):
+        filename = path.removeprefix("/media/")
+        return "/" not in filename and filename in ALLOWED_MEDIA_FILES
+    if path.startswith("/swx/"):
+        page_id = path.removeprefix("/swx/")
+        return bool(page_id) and "/" not in page_id and page_id in _load_pages()
+    return False
+
+
+class AllowlistMiddleware:
+    """Pure ASGI middleware that rejects all non-allowlisted paths with an empty 404."""
+
+    def __init__(self, asgi_app) -> None:
+        self.app = asgi_app
+
+    async def __call__(self, scope, receive, send) -> None:
+        if scope["type"] == "http":
+            method = scope.get("method", "")
+            path = scope.get("path", "")
+            if not _is_allowed_request(method, path):
+                resp = Response(status_code=404)
+                await resp(scope, receive, send)
+                return
+        await self.app(scope, receive, send)
+
+
+app = FastAPI(
+    title="SWX",
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
+)
+app.add_middleware(AllowlistMiddleware)
 MEDIA_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/media", StaticFiles(directory=MEDIA_DIR), name="media")
 
@@ -284,11 +332,27 @@ def render_video_2027() -> FileResponse:
     return FileResponse(VIDEO_2027_PAGE, media_type="text/html; charset=utf-8")
 
 
+def _check_verify_rate_limit(client_ip: str) -> None:
+    now = time.monotonic()
+    cutoff = now - VERIFY_WINDOW_SECONDS
+    recent = [ts for ts in _verify_failures[client_ip] if ts > cutoff]
+    if recent:
+        _verify_failures[client_ip] = recent
+    else:
+        _verify_failures.pop(client_ip, None)
+    if len(recent) >= VERIFY_MAX_FAILURES:
+        raise HTTPException(status_code=429, detail="尝试次数过多，请稍后再试")
+
+
 @app.post("/verify")
-def verify_key(payload: VerifyRequest) -> JSONResponse:
+def verify_key(payload: VerifyRequest, request: Request) -> JSONResponse:
     """Verify the access key and set an HttpOnly auth cookie."""
+    client_ip = request.client.host if request.client else "unknown"
+    _check_verify_rate_limit(client_ip)
     if not secrets.compare_digest(payload.key, ACCESS_KEY):
+        _verify_failures[client_ip].append(time.monotonic())
         raise HTTPException(status_code=401, detail="密钥错误，请重试")
+    _verify_failures.pop(client_ip, None)
     resp = JSONResponse({"ok": True})
     resp.set_cookie(
         key=COOKIE_NAME,
@@ -297,12 +361,6 @@ def verify_key(payload: VerifyRequest) -> JSONResponse:
         samesite="lax",
     )
     return resp
-
-
-@app.get("/health")
-def health_check() -> dict[str, str]:
-    """Health check endpoint."""
-    return {"status": "ok"}
 
 
 def main() -> None:
