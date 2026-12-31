@@ -11,11 +11,13 @@ from urllib.parse import quote
 
 from fastapi import Cookie, FastAPI, HTTPException
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 import uvicorn
 
 BASE_DIR = Path(__file__).resolve().parent
 PAGES_DIR = BASE_DIR / "pages"
+MEDIA_DIR = BASE_DIR / "media"
 CONFIG_PATH = BASE_DIR / "pages.toml"
 
 ACCESS_KEY = os.getenv("SWX_ACCESS_KEY", "wsxg")
@@ -23,6 +25,8 @@ COOKIE_NAME = "swx_auth"
 COOKIE_SECRET = os.getenv("SWX_COOKIE_SECRET") or secrets.token_hex(32)
 
 app = FastAPI(title="SWX")
+MEDIA_DIR.mkdir(parents=True, exist_ok=True)
+app.mount("/media", StaticFiles(directory=MEDIA_DIR), name="media")
 
 
 class VerifyRequest(BaseModel):
@@ -267,6 +271,51 @@ def render_page(
     if page_path is None:
         raise HTTPException(status_code=404, detail="HTML file not found")
     return FileResponse(page_path, media_type="text/html; charset=utf-8")
+
+
+VIDEO_2027_HTML = """<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>视频播放</title>
+<style>
+:root{
+  --bg:#ffe3e8; --card:#fff8f9; --ink:#4a1226; --soft:#ffc2d1; --muted:#8a5566;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#2a0f1a;--card:#3a1624;--ink:#ffe8ee;--soft:#6b2a42;--muted:#e3a6b8;color-scheme:dark}
+}
+*{box-sizing:border-box}
+body{
+  margin:0;min-height:100vh;background:var(--bg);color:var(--ink);
+  font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  display:flex;align-items:center;justify-content:center;padding:20px;
+}
+.card{
+  width:100%;max-width:720px;background:var(--card);border:3px solid var(--soft);
+  border-radius:24px;padding:18px;box-shadow:0 16px 40px rgba(0,0,0,.12);
+}
+video{
+  width:100%;max-height:80vh;display:block;border-radius:16px;background:#000;
+}
+</style>
+</head>
+<body>
+<main class="card">
+  <video controls playsinline preload="metadata" src="/media/swx-wt-2027.mp4">
+    您的浏览器不支持 HTML5 视频播放。
+  </video>
+</main>
+</body>
+</html>
+"""
+
+
+@app.get("/swx-wt-2027", response_class=HTMLResponse)
+def render_video_2027() -> HTMLResponse:
+    """Serve the standalone MP4 player page directly without auth."""
+    return HTMLResponse(VIDEO_2027_HTML)
 
 
 @app.post("/verify")
