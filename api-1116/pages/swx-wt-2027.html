@@ -512,12 +512,12 @@ video {
 .btn {
   appearance: none;
   font-family: var(--font-serif);
-  font-size: 0.92rem;
+  font-size: 0.85rem;
   letter-spacing: 0.08em;
-  padding: 9px 18px;
+  padding: 7px 16px;
   border-radius: 999px;
   cursor: pointer;
-  border: 1px solid rgba(246, 213, 142, 0.5);
+  border: 1px solid rgba(246, 213, 142, 0.36);
   transition: transform 0.18s ease, background-color 0.2s ease, border-color 0.2s ease;
 }
 
@@ -530,25 +530,15 @@ video {
   transform: scale(0.96);
 }
 
-.btn--primary {
-  background: linear-gradient(135deg, #c72830, #8f1620);
-  color: var(--gold-bright);
-  box-shadow: 0 6px 20px rgba(194, 39, 47, 0.38);
-}
-
-.btn--primary:hover {
-  background: linear-gradient(135deg, #d8313a, #a01b26);
-  border-color: var(--gold-bright);
-}
-
 .btn--ghost {
-  background: rgba(48, 10, 18, 0.65);
-  color: var(--gold-warm);
+  background: rgba(48, 10, 18, 0.56);
+  color: rgba(246, 213, 142, 0.88);
 }
 
 .btn--ghost:hover {
-  background: rgba(84, 18, 30, 0.8);
+  background: rgba(84, 18, 30, 0.78);
   border-color: var(--gold-warm);
+  color: var(--gold-bright);
 }
 
 /* 祝福签：直接在顶部牌匾原位切换浮现，彻底避免遮挡其他文字 */
@@ -756,7 +746,6 @@ video {
   </div>
 
   <div class="controls">
-    <button type="button" class="btn btn--primary" id="fireworkBtn">放一束烟花</button>
     <button type="button" class="btn btn--ghost" id="toggleFxBtn">暂停特效</button>
   </div>
 </main>
@@ -767,7 +756,6 @@ video {
   const shell = document.getElementById('shell');
   const captionEl = document.getElementById('caption');
   const timelineFill = document.getElementById('timelineFill');
-  const fireworkBtn = document.getElementById('fireworkBtn');
   const toggleFxBtn = document.getElementById('toggleFxBtn');
   const plaqueSlot = document.getElementById('plaqueSlot');
   const wishToast = document.getElementById('wishToast');
@@ -838,12 +826,13 @@ video {
       setCaption(chapters[nextIdx].text);
     }
 
-    // 10.6s：小猫手中 6 变成 7，点亮 2027 并绽放跨年烟花
+    // 10.6s：小猫手中 6 变成 7，点亮 2027、绽放跨年烟花并切换祝福签
     if (t >= 10.6) {
       shell.classList.add('is-2027');
       if (!celebratedThisLoop) {
         celebratedThisLoop = true;
         launchCelebrationSalvo();
+        showWish();
       }
     } else {
       shell.classList.remove('is-2027');
@@ -1487,37 +1476,12 @@ video {
     window.requestAnimationFrame(tick);
   }
 
-  fireworkBtn.addEventListener('click', () => {
-    if (fxPaused) {
-      fxPaused = false;
-      syncPauseUI();
-    }
-    // 三连七彩齐射：左彩虹环 + 右七彩子母弹 + 顶部高空浪漫心形
-    launchRocket(width * (0.14 + Math.random() * 0.14), height * (0.18 + Math.random() * 0.16), {
-      style: 'rainbow',
-      scale: 1.2,
-    });
-    window.setTimeout(() => {
-      launchRocket(width * (0.72 + Math.random() * 0.14), height * (0.18 + Math.random() * 0.16), {
-        style: 'crossette',
-        scale: 1.18,
-      });
-    }, 160);
-    window.setTimeout(() => {
-      launchRocket(width * 0.5, height * 0.14, {
-        style: Math.random() < 0.5 ? 'heart' : 'peony',
-        scale: 1.12,
-      });
-    }, 320);
-    showWish();
-  });
-
   toggleFxBtn.addEventListener('click', () => {
     fxPaused = !fxPaused;
     syncPauseUI();
   });
 
-  // 点击空白背景，从地面发射一发七彩烟花直奔点击处炸开
+  // 点击空白背景，从地面发射一发七彩烟花直奔点击处炸开，并轮换顶部祝福签
   document.addEventListener('pointerdown', (e) => {
     if (e.target.closest('video, button, a')) return;
     if (fxPaused) {
@@ -1525,6 +1489,7 @@ video {
       syncPauseUI();
     }
     launchRocket(e.clientX, e.clientY, { scale: 1.14 });
+    showWish();
   });
 
   document.addEventListener('visibilitychange', () => {
