@@ -678,16 +678,21 @@ video {
         <stop offset="55%" stop-color="#f2c464"/>
         <stop offset="100%" stop-color="#b87624"/>
       </linearGradient>
-      <linearGradient id="tasselRed" x1="0%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" stop-color="#e83539" stop-opacity="0.95"/>
-        <stop offset="72%" stop-color="#c41926" stop-opacity="0.88"/>
-        <stop offset="100%" stop-color="#8c0d18" stop-opacity="0.25"/>
+      <linearGradient id="tasselSilk" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#8b0c16"/>
+        <stop offset="28%" stop-color="#d8232d"/>
+        <stop offset="52%" stop-color="#f2493e"/>
+        <stop offset="76%" stop-color="#c41824"/>
+        <stop offset="100%" stop-color="#7a0912"/>
       </linearGradient>
-      <linearGradient id="tasselGold" x1="0%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" stop-color="#fff0bc" stop-opacity="0.95"/>
-        <stop offset="70%" stop-color="#eeb854" stop-opacity="0.85"/>
-        <stop offset="100%" stop-color="#b87522" stop-opacity="0.2"/>
+      <linearGradient id="tasselFade" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#ffffff" stop-opacity="1"/>
+        <stop offset="76%" stop-color="#ffffff" stop-opacity="0.96"/>
+        <stop offset="100%" stop-color="#ffffff" stop-opacity="0.22"/>
       </linearGradient>
+      <mask id="tasselMask">
+        <rect x="52" y="150" width="36" height="58" fill="url(#tasselFade)"/>
+      </mask>
       <g id="lanternBody">
         <!-- 背后暖烛漫射柔光 -->
         <circle cx="70" cy="89" r="64" fill="url(#lanternHalo)"/>
@@ -720,32 +725,29 @@ video {
         <!-- 雕花鎏金底座莲托 -->
         <path d="M45 124 Q70 127 95 124 L91 131 Q70 134 49 131 Z" fill="url(#goldH)" stroke="#8b5216" stroke-width="0.6"/>
         <path d="M53 131 Q70 133.5 87 131 L83 136 Q70 138 57 136 Z" fill="url(#goldH)"/>
-        <!-- 吊坠珠与钟形金穗帽 -->
-        <line x1="70" y1="136" x2="70" y2="152" stroke="url(#goldV)" stroke-width="2"/>
-        <circle cx="70" cy="143" r="4.2" fill="#d9242e" stroke="url(#goldH)" stroke-width="1.2"/>
-        <circle cx="68.8" cy="141.6" r="1.2" fill="rgba(255,244,214,0.75)"/>
-        <circle cx="70" cy="150.5" r="2.6" fill="url(#goldH)"/>
-        <path d="M62 153 Q70 151.5 78 153 L81.5 162.5 Q70 165.5 58.5 162.5 Z" fill="url(#goldH)" stroke="#8b5216" stroke-width="0.6"/>
-        <!-- 多丝垂坠金红流苏 -->
-        <g stroke-linecap="round">
-          <path d="M60.5 163 Q57 178 55 193" stroke="url(#tasselRed)" stroke-width="1.8" fill="none"/>
-          <path d="M63 163.5 Q60.5 180 59.5 199" stroke="url(#tasselGold)" stroke-width="1.4" fill="none"/>
-          <path d="M65.5 164 Q64 182 63.5 204" stroke="url(#tasselRed)" stroke-width="2" fill="none"/>
-          <path d="M67.8 164.2 Q67.2 184 67 207" stroke="url(#tasselGold)" stroke-width="1.4" fill="none"/>
-          <path d="M70 164.4 L70 210" stroke="url(#tasselRed)" stroke-width="2.2" fill="none"/>
-          <path d="M72.2 164.2 Q72.8 184 73 207" stroke="url(#tasselGold)" stroke-width="1.4" fill="none"/>
-          <path d="M74.5 164 Q76 182 76.5 204" stroke="url(#tasselRed)" stroke-width="2" fill="none"/>
-          <path d="M77 163.5 Q79.5 180 80.5 199" stroke="url(#tasselGold)" stroke-width="1.4" fill="none"/>
-          <path d="M79.5 163 Q83 178 85 193" stroke="url(#tasselRed)" stroke-width="1.8" fill="none"/>
+        <!-- 精致玉珠挂坠与束腰金穗帽 -->
+        <line x1="70" y1="136" x2="70" y2="147" stroke="url(#goldV)" stroke-width="1.8"/>
+        <circle cx="70" cy="141.5" r="3.8" fill="#d9242e" stroke="url(#goldH)" stroke-width="1.1"/>
+        <circle cx="68.9" cy="140.4" r="1.1" fill="rgba(255,244,214,0.8)"/>
+        <!-- 垂顺真丝流苏（丰盈丝绸主体 + 细腻金丝高光） -->
+        <g mask="url(#tasselMask)">
+          <path d="M64.5 152.5 C63 166 62 183 62.5 198 Q70 204 77.5 198 C78 183 77 166 75.5 152.5 Z" fill="url(#tasselSilk)"/>
+          <path d="M66.2 153 C65.4 168 65 184 65.2 199" stroke="rgba(96,6,14,0.45)" stroke-width="0.9" fill="none"/>
+          <path d="M68.6 153 C68.2 169 68.1 186 68.2 201" stroke="rgba(255,230,172,0.52)" stroke-width="0.85" fill="none"/>
+          <path d="M71.2 153 C71.5 169 71.7 186 71.6 201" stroke="rgba(96,6,14,0.38)" stroke-width="0.85" fill="none"/>
+          <path d="M73.6 153 C74.4 168 74.8 184 74.6 199" stroke="rgba(255,222,150,0.38)" stroke-width="0.75" fill="none"/>
         </g>
+        <!-- 束腰鎏金穗帽与金环（压在流苏顶端收口） -->
+        <path d="M64.5 146.5 Q70 145 75.5 146.5 L77 153 Q70 155 63 153 Z" fill="url(#goldH)" stroke="#8b5216" stroke-width="0.5"/>
+        <path d="M63.8 150.2 Q70 151.6 76.2 150.2" stroke="#fff3c4" stroke-width="0.9" fill="none"/>
       </g>
     </defs>
   </svg>
-  <svg class="lantern lantern--left" viewBox="0 0 140 218" fill="none">
+  <svg class="lantern lantern--left" viewBox="0 0 140 210" fill="none">
     <use href="#lanternBody"/>
     <text class="lantern-char" x="70" y="99" text-anchor="middle" fill="#fff4cc">新</text>
   </svg>
-  <svg class="lantern lantern--right" viewBox="0 0 140 218" fill="none">
+  <svg class="lantern lantern--right" viewBox="0 0 140 210" fill="none">
     <use href="#lanternBody"/>
     <text class="lantern-char" x="70" y="99" text-anchor="middle" fill="#fff4cc">年</text>
   </svg>
