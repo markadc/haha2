@@ -848,31 +848,37 @@ video {
     }
   });
 
-  // 3. 持续从地面发射升空并炸开的跨年烟花引擎 + 鎏金星尘（尊重 prefers-reduced-motion 与手动暂停）
+  // 3. 电影级加色发光跨年烟花引擎（地面发射 -> 彗星升空 -> 5种高定花型/子母二段炸裂 -> 星雨垂落）
   const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   let fxPaused = reducedMotionQuery.matches;
   let width = 0;
   let height = 0;
   let dpr = 1;
 
+  // 典藏烟花金属盐配色（core 炽白核 / main 主发色 / accent 过渡副色 / ember 余烬尾色）
   const palettes = [
-    ['#fff4cc', '#f6d58e', '#ff9f43'], // 鎏金暖橙
-    ['#ffe8d6', '#ff6b6b', '#ff9f43'], // 宫墙朱红配金
-    ['#fff7d6', '#ffd369', '#ff85a1'], // 绯粉香槟金
-    ['#fff8e1', '#f9c74f', '#f3722c'], // 炙金琥珀
+    { core: '#ffffff', main: '#ffe08a', accent: '#ff9e3d', ember: '#d95d1e' }, // 鎏金香槟
+    { core: '#fff5eb', main: '#ff5e78', accent: '#ffb74d', ember: '#c92a42' }, // 宫廷绯红金
+    { core: '#fff2f8', main: '#ff85b3', accent: '#ffd166', ember: '#e04f7a' }, // 玫瑰星云
+    { core: '#ffffff', main: '#d8f3ff', accent: '#ffcf70', ember: '#f59e0b' }, // 钛银月白金
+    { core: '#fff5ff', main: '#d89eff', accent: '#ff9f68', ember: '#9d4edd' }, // 暮紫流金
   ];
+
   const rockets = [];
   const particles = [];
   const flashes = [];
+  const rings = [];
+  const muzzles = [];
   const embers = [];
 
-  const ROCKET_GRAVITY = 0.135;
-  const MAX_ROCKETS = 10;
-  const MAX_PARTICLES = 460;
+  const ROCKET_GRAVITY = 0.145;
+  const MAX_ROCKETS = 12;
+  const MAX_PARTICLES = 820;
 
   let lastFrameTs = 0;
   let nextAutoLaunchTs = 0;
-  let lastSide = 0; // 交替照顾左右两侧夜空
+  let lastSide = 0;
+  let launchCounter = 0;
 
   function syncPauseUI() {
     document.body.classList.toggle('effects-paused', fxPaused);
@@ -881,9 +887,11 @@ video {
       rockets.length = 0;
       particles.length = 0;
       flashes.length = 0;
+      rings.length = 0;
+      muzzles.length = 0;
       ctx.clearRect(0, 0, width, height);
     } else {
-      nextAutoLaunchTs = performance.now() + 160;
+      nextAutoLaunchTs = performance.now() + 140;
     }
   }
 
@@ -898,15 +906,15 @@ video {
 
   function seedEmbers() {
     embers.length = 0;
-    const count = Math.min(34, Math.max(16, Math.floor(width / 42)));
+    const count = Math.min(38, Math.max(18, Math.floor(width / 38)));
     for (let i = 0; i < count; i++) {
       embers.push({
         x: Math.random() * width,
         y: Math.random() * height,
         r: 0.9 + Math.random() * 1.9,
-        vy: -0.15 - Math.random() * 0.35,
-        vx: (Math.random() - 0.5) * 0.25,
-        alpha: 0.2 + Math.random() * 0.55,
+        vy: -0.14 - Math.random() * 0.32,
+        vx: (Math.random() - 0.5) * 0.24,
+        alpha: 0.18 + Math.random() * 0.5,
         phase: Math.random() * Math.PI * 2,
       });
     }
@@ -914,38 +922,59 @@ video {
 
   function pickSkyTarget() {
     const roll = Math.random();
-    // 大多数烟花落在视频左右两侧开阔夜空，少量打向视频上方高空
-    if (roll < 0.78) {
+    // 主力烟花错落分布在视频左右两侧开阔夜空，少量打到顶部正中天际，绝不挡核心画面
+    if (roll < 0.8) {
       lastSide = lastSide === 0 ? 1 : 0;
-      const side = Math.random() < 0.72 ? lastSide : (1 - lastSide);
+      const side = Math.random() < 0.76 ? lastSide : (1 - lastSide);
       const tx = side === 0
-        ? width * (0.07 + Math.random() * 0.21)
-        : width * (0.72 + Math.random() * 0.21);
-      const ty = height * (0.14 + Math.random() * 0.38);
+        ? width * (0.08 + Math.random() * 0.2)
+        : width * (0.72 + Math.random() * 0.2);
+      const ty = height * (0.14 + Math.random() * 0.36);
       return [tx, ty];
     }
     return [
-      width * (0.32 + Math.random() * 0.36),
-      height * (0.09 + Math.random() * 0.14),
+      width * (0.3 + Math.random() * 0.4),
+      height * (0.08 + Math.random() * 0.13),
     ];
+  }
+
+  function pickStyle() {
+    launchCounter++;
+    // 每约 6 发穿插一朵精致跨年爱心烟花
+    if (launchCounter % 6 === 0) return 'heart';
+    const styles = ['brocade', 'peony', 'willow', 'crossette', 'brocade', 'peony'];
+    return styles[Math.floor(Math.random() * styles.length)];
   }
 
   function launchRocket(targetX, targetY, options = {}) {
     if (fxPaused || rockets.length >= MAX_ROCKETS) return;
-    const clampedX = Math.max(24, Math.min(width - 24, targetX));
-    const clampedY = Math.max(48, Math.min(height * 0.74, targetY));
-    const startY = height + 8;
-    const drift = (Math.random() - 0.5) * Math.min(110, width * 0.12);
-    const startX = Math.max(18, Math.min(width - 18, clampedX + drift));
+    const clampedX = Math.max(36, Math.min(width - 36, targetX));
+    const clampedY = Math.max(54, Math.min(height * 0.7, targetY));
+    const startY = height + 6;
+    const drift = (Math.random() - 0.5) * Math.min(130, width * 0.14);
+    const startX = Math.max(24, Math.min(width - 24, clampedX + drift));
 
-    const dy = Math.max(90, startY - clampedY);
+    const dy = Math.max(110, startY - clampedY);
     const vy = -Math.sqrt(2 * ROCKET_GRAVITY * dy);
-    const flightFrames = Math.max(24, Math.abs(vy) / ROCKET_GRAVITY);
+    const flightFrames = Math.max(26, Math.abs(vy) / ROCKET_GRAVITY);
     const vx = (clampedX - startX) / flightFrames;
 
-    const palette = options.palette || palettes[Math.floor(Math.random() * palettes.length)];
-    const styles = ['chrysanthemum', 'double', 'willow'];
-    const style = options.style || styles[Math.floor(Math.random() * styles.length)];
+    const style = options.style || pickStyle();
+    const palette = options.palette || (
+      style === 'heart'
+        ? palettes[2]
+        : palettes[Math.floor(Math.random() * palettes.length)]
+    );
+
+    // 地面炮口暖光微闪
+    muzzles.push({
+      x: startX,
+      y: height,
+      r: 18,
+      maxR: 92 + Math.random() * 34,
+      alpha: 0.48,
+      color: palette.accent,
+    });
 
     rockets.push({
       x: startX,
@@ -955,116 +984,267 @@ video {
       targetY: clampedY,
       palette,
       style,
-      scale: options.scale || (0.9 + Math.random() * 0.32),
+      scale: options.scale || (1.02 + Math.random() * 0.34),
+      wobblePhase: Math.random() * Math.PI * 2,
+      wobbleAmp: 0.16 + Math.random() * 0.24,
       trail: [{ x: startX, y: startY }],
     });
   }
 
-  function explodeFirework(x, y, style, palette, scale = 1) {
-    if (fxPaused) return;
-    const primary = palette[1];
-    const accent = palette[2];
-    const bright = palette[0];
+  function addParticle(p) {
+    if (particles.length >= MAX_PARTICLES) return;
+    particles.push(p);
+  }
 
+  function spawnSecondaryBurst(x, y, palette, scale = 0.6) {
     flashes.push({
       x,
       y,
-      r: 8,
-      maxR: (54 + Math.random() * 24) * scale,
-      alpha: 0.34,
-      color: primary,
+      r: 4,
+      maxR: 48 * scale,
+      alpha: 0.42,
+      color: palette.core,
+      outerColor: palette.main,
+    });
+    const count = 14;
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+      const speed = (1.1 + Math.random() * 2.1) * scale;
+      addParticle({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        drag: 0.956,
+        gravity: 0.055,
+        life: 0.95,
+        decay: 0.02 + Math.random() * 0.012,
+        size: 1.5 + Math.random() * 0.9,
+        coreColor: palette.core,
+        color: i % 2 === 0 ? palette.main : palette.accent,
+        emberColor: palette.ember,
+        glitter: true,
+        trail: [{ x, y }],
+        maxTrail: 6,
+      });
+    }
+  }
+
+  function explodeFirework(x, y, style, palette, scale = 1) {
+    if (fxPaused) return;
+    const responsiveScale = scale * Math.min(1.18, Math.max(0.76, width / 1080));
+
+    // 高空大气柔光散射（照亮一小片夜空）
+    flashes.push({
+      x,
+      y,
+      r: 10,
+      maxR: (125 + Math.random() * 45) * responsiveScale,
+      alpha: 0.46,
+      color: palette.core,
+      outerColor: palette.main,
     });
 
-    const pushBurst = (count, speedMin, speedMax, opts) => {
-      const budget = MAX_PARTICLES - particles.length;
-      const actual = Math.max(0, Math.min(count, budget));
-      for (let i = 0; i < actual; i++) {
-        const angle = (Math.PI * 2 * i) / actual + (Math.random() - 0.5) * 0.22;
-        const speed = (speedMin + Math.random() * (speedMax - speedMin)) * scale;
-        const color = i % 4 === 0 ? bright : (i % 2 === 0 ? opts.colorA : opts.colorB);
-        particles.push({
+    // 细腻扩散的鎏金冲击光环
+    rings.push({
+      x,
+      y,
+      r: 6,
+      maxR: (86 + Math.random() * 28) * responsiveScale,
+      alpha: 0.58,
+      width: 2.2,
+      color: palette.main,
+    });
+
+    if (style === 'heart') {
+      // 精致双层立体心形烟花
+      const layers = [
+        { count: 44, mult: 0.24 * responsiveScale, color: palette.main, maxTrail: 9 },
+        { count: 24, mult: 0.14 * responsiveScale, color: palette.core, maxTrail: 6 },
+      ];
+      for (const layer of layers) {
+        for (let i = 0; i < layer.count; i++) {
+          const t = (Math.PI * 2 * i) / layer.count;
+          const hx = 16 * Math.pow(Math.sin(t), 3);
+          const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+          const jitter = 0.94 + Math.random() * 0.12;
+          addParticle({
+            x,
+            y,
+            vx: hx * layer.mult * jitter,
+            vy: hy * layer.mult * jitter,
+            drag: 0.962,
+            gravity: 0.032,
+            life: 1,
+            decay: 0.0115 + Math.random() * 0.005,
+            size: 1.9 + Math.random() * 0.9,
+            coreColor: '#ffffff',
+            color: layer.color,
+            emberColor: palette.ember,
+            glitter: true,
+            trail: [{ x, y }],
+            maxTrail: layer.maxTrail,
+          });
+        }
+      }
+      return;
+    }
+
+    if (style === 'crossette') {
+      // 子母二段连环弹：先炸出 8 颗大亮母星 + 内层金花，随后每颗母星半空二次炸裂
+      const shells = 8;
+      for (let i = 0; i < shells; i++) {
+        const angle = (Math.PI * 2 * i) / shells + (Math.random() - 0.5) * 0.18;
+        const speed = (3.4 + Math.random() * 1.1) * responsiveScale;
+        addParticle({
           x,
           y,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
-          drag: opts.drag,
-          gravity: opts.gravity,
+          drag: 0.975,
+          gravity: 0.048,
           life: 1,
-          decay: opts.decay + Math.random() * opts.decayJitter,
-          size: opts.size + Math.random() * 1.1,
-          color,
-          twinkle: opts.twinkle,
+          decay: 0.022,
+          size: 3.1,
+          coreColor: '#ffffff',
+          color: palette.main,
+          emberColor: palette.accent,
+          glitter: false,
+          splitAt: 0.42,
+          splitPalette: palette,
+          splitScale: responsiveScale * 0.85,
           trail: [{ x, y }],
-          maxTrail: opts.maxTrail,
+          maxTrail: 10,
         });
       }
-    };
+      // 内芯轻簇点缀
+      for (let i = 0; i < 24; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = (0.8 + Math.random() * 2.1) * responsiveScale;
+        addParticle({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          drag: 0.96,
+          gravity: 0.045,
+          life: 0.95,
+          decay: 0.015 + Math.random() * 0.009,
+          size: 1.5,
+          coreColor: palette.core,
+          color: palette.accent,
+          emberColor: palette.ember,
+          glitter: true,
+          trail: [{ x, y }],
+          maxTrail: 6,
+        });
+      }
+      return;
+    }
 
-    if (style === 'double') {
-      pushBurst(38, 2.2, 4.4, {
-        colorA: primary,
-        colorB: accent,
-        drag: 0.974,
-        gravity: 0.052,
-        decay: 0.012,
-        decayJitter: 0.008,
-        size: 1.6,
-        twinkle: true,
-        maxTrail: 5,
-      });
-      pushBurst(22, 1.0, 2.1, {
-        colorA: bright,
-        colorB: primary,
-        drag: 0.968,
-        gravity: 0.042,
-        decay: 0.015,
-        decayJitter: 0.008,
-        size: 1.4,
-        twinkle: false,
-        maxTrail: 4,
-      });
-    } else if (style === 'willow') {
-      pushBurst(44, 1.8, 3.9, {
-        colorA: '#f6d58e',
-        colorB: '#ffae42',
-        drag: 0.965,
-        gravity: 0.072,
-        decay: 0.0095,
-        decayJitter: 0.0055,
-        size: 1.5,
-        twinkle: true,
-        maxTrail: 8,
-      });
-    } else {
-      pushBurst(48, 1.6, 4.2, {
-        colorA: primary,
-        colorB: accent,
-        drag: 0.975,
-        gravity: 0.055,
-        decay: 0.0125,
-        decayJitter: 0.0085,
-        size: 1.6,
-        twinkle: true,
-        maxTrail: 6,
+    if (style === 'willow') {
+      // 鎏金垂柳：长流苏细金瀑布缓缓垂落
+      const count = 64;
+      for (let i = 0; i < count; i++) {
+        const theta = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.16;
+        // 3D 球面纵深投影，让中心也有立体层次
+        const depth = Math.acos(2 * Math.random() - 1);
+        const radial = 0.55 + 0.45 * Math.sin(depth);
+        const speed = (2.1 + Math.random() * 3.4) * radial * responsiveScale;
+        addParticle({
+          x,
+          y,
+          vx: Math.cos(theta) * speed,
+          vy: Math.sin(theta) * speed - 0.35,
+          drag: 0.964,
+          gravity: 0.076,
+          life: 1,
+          decay: 0.0085 + Math.random() * 0.0045,
+          size: 1.7 + Math.random() * 0.9,
+          coreColor: '#fff9e0',
+          color: i % 3 === 0 ? '#ffe6a3' : '#f5b841',
+          emberColor: '#c96f1a',
+          glitter: true,
+          trail: [{ x, y }],
+          maxTrail: 14,
+        });
+      }
+      return;
+    }
+
+    if (style === 'peony') {
+      // 三层琉璃牡丹：外层主色大环 + 中层暖金环 + 内层月白炽核
+      const ringsSpec = [
+        { count: 52, min: 3.1, max: 5.0, color: palette.main, size: 2.1, drag: 0.972, decay: 0.011, maxTrail: 9 },
+        { count: 32, min: 1.9, max: 3.0, color: palette.accent, size: 1.8, drag: 0.968, decay: 0.013, maxTrail: 7 },
+        { count: 18, min: 0.7, max: 1.6, color: palette.core, size: 1.6, drag: 0.96, decay: 0.016, maxTrail: 5 },
+      ];
+      for (const spec of ringsSpec) {
+        for (let i = 0; i < spec.count; i++) {
+          const angle = (Math.PI * 2 * i) / spec.count + (Math.random() - 0.5) * 0.16;
+          const speed = (spec.min + Math.random() * (spec.max - spec.min)) * responsiveScale;
+          addParticle({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            drag: spec.drag,
+            gravity: 0.052,
+            life: 1,
+            decay: spec.decay + Math.random() * 0.006,
+            size: spec.size + Math.random() * 0.8,
+            coreColor: palette.core,
+            color: spec.color,
+            emberColor: palette.ember,
+            glitter: true,
+            trail: [{ x, y }],
+            maxTrail: spec.maxTrail,
+          });
+        }
+      }
+      return;
+    }
+
+    // 默认 brocade：锦冠流金菊花（3D 球面分布 + 长曳尾 + 末段星钻闪烁）
+    const count = 72;
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.15;
+      const shellFactor = 0.52 + 0.48 * Math.sqrt(Math.random());
+      const speed = (2.4 + Math.random() * 3.5) * shellFactor * responsiveScale;
+      addParticle({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        drag: 0.971,
+        gravity: 0.056,
+        life: 1,
+        decay: 0.0105 + Math.random() * 0.006,
+        size: 1.9 + Math.random() * 1.0,
+        coreColor: palette.core,
+        color: i % 3 === 0 ? palette.accent : palette.main,
+        emberColor: palette.ember,
+        glitter: true,
+        trail: [{ x, y }],
+        maxTrail: 11,
       });
     }
   }
 
   function launchCelebrationSalvo() {
     if (fxPaused) return;
+    // 10.6s 跨年高光时刻：地面 5 发豪华礼花齐射（左右双牡丹 + 中上高空爱心 + 左右鎏金垂柳）
     const spots = [
-      [width * 0.14, height * 0.2],
-      [width * 0.86, height * 0.2],
-      [width * 0.24, height * 0.34],
-      [width * 0.76, height * 0.34],
+      { x: width * 0.13, y: height * 0.2, style: 'peony', scale: 1.24 },
+      { x: width * 0.87, y: height * 0.2, style: 'peony', scale: 1.24 },
+      { x: width * 0.5, y: height * 0.14, style: 'heart', scale: 1.15 },
+      { x: width * 0.22, y: height * 0.34, style: 'willow', scale: 1.2 },
+      { x: width * 0.78, y: height * 0.34, style: 'crossette', scale: 1.16 },
     ];
-    spots.forEach(([sx, sy], idx) => {
+    spots.forEach((s, idx) => {
       window.setTimeout(() => {
-        launchRocket(sx, sy, {
-          style: idx < 2 ? 'double' : 'willow',
-          scale: 1.15,
-        });
-      }, idx * 170);
+        launchRocket(s.x, s.y, { style: s.style, scale: s.scale });
+      }, idx * 150);
     });
   }
 
@@ -1097,21 +1277,21 @@ video {
     const step = dt / 16.6667 || 1;
 
     if (!fxPaused && !document.hidden) {
-      // 默认持续从地面自动发射烟花
+      // 默认持续从地面自动发射，错落节奏让夜空始终饱满又不杂乱
       if (ts >= nextAutoLaunchTs) {
         const [tx, ty] = pickSkyTarget();
         launchRocket(tx, ty);
-        // 约 30% 概率错峰再发射一发形成双响
-        if (Math.random() < 0.3) {
+        if (Math.random() < 0.36) {
           const [tx2, ty2] = pickSkyTarget();
-          window.setTimeout(() => launchRocket(tx2, ty2), 230);
+          window.setTimeout(() => launchRocket(tx2, ty2), 210);
         }
-        nextAutoLaunchTs = ts + 820 + Math.random() * 720;
+        nextAutoLaunchTs = ts + 780 + Math.random() * 680;
       }
 
+      ctx.globalCompositeOperation = 'source-over';
       ctx.clearRect(0, 0, width, height);
 
-      // 1) 缓缓上升的暖金星尘
+      // 1) 缓缓上升的暖金星尘（柔和底景）
       for (const e of embers) {
         e.x += (e.vx + Math.sin(e.phase) * 0.12) * step;
         e.y += e.vy * step;
@@ -1127,84 +1307,142 @@ video {
         ctx.fill();
       }
 
-      // 2) 炸裂瞬间的柔和暖光晕
+      // 切换为加色光学混合，呈现真实夜景烟花的炽白与流光辉晕
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      // 2) 地面发射炮口暖光
+      for (let i = muzzles.length - 1; i >= 0; i--) {
+        const m = muzzles[i];
+        m.r += (m.maxR - m.r) * 0.16 * step;
+        m.alpha -= 0.026 * step;
+        if (m.alpha <= 0.01) {
+          muzzles.splice(i, 1);
+          continue;
+        }
+        const grad = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, m.r);
+        grad.addColorStop(0, '#fff4cc');
+        grad.addColorStop(0.35, m.color);
+        grad.addColorStop(1, 'rgba(255, 140, 40, 0)');
+        ctx.globalAlpha = Math.max(0, m.alpha);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.r, Math.PI, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 3) 高空炸裂大气散射光晕
       for (let i = flashes.length - 1; i >= 0; i--) {
         const f = flashes[i];
-        f.r += (f.maxR - f.r) * 0.18 * step;
-        f.alpha -= 0.022 * step;
+        f.r += (f.maxR - f.r) * 0.16 * step;
+        f.alpha -= 0.019 * step;
         if (f.alpha <= 0.01) {
           flashes.splice(i, 1);
           continue;
         }
         const grad = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r);
         grad.addColorStop(0, f.color);
-        grad.addColorStop(1, 'rgba(255, 180, 90, 0)');
+        grad.addColorStop(0.32, f.outerColor || f.color);
+        grad.addColorStop(1, 'rgba(255, 160, 70, 0)');
         ctx.globalAlpha = Math.max(0, f.alpha);
         ctx.fillStyle = grad;
         ctx.beginPath();
         ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.globalAlpha = 1;
 
-      // 3) 从地面升空的礼花弹与金橙尾迹
-      ctx.lineCap = 'round';
+      // 4) 炸裂扩散的细金冲击光环
+      for (let i = rings.length - 1; i >= 0; i--) {
+        const rg = rings[i];
+        rg.r += (rg.maxR - rg.r) * 0.14 * step;
+        rg.alpha -= 0.025 * step;
+        if (rg.alpha <= 0.01) {
+          rings.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = Math.max(0, rg.alpha);
+        ctx.strokeStyle = rg.color;
+        ctx.lineWidth = Math.max(0.6, rg.width * rg.alpha);
+        ctx.beginPath();
+        ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // 5) 从地面呼啸升空的礼花弹（带微弧摆动、双层彗星尾迹与喷射火星）
       for (let i = rockets.length - 1; i >= 0; i--) {
         const r = rockets[i];
-        r.x += r.vx * step;
+        r.wobblePhase += 0.24 * step;
+        r.x += (r.vx + Math.sin(r.wobblePhase) * r.wobbleAmp) * step;
         r.y += r.vy * step;
         r.vy += ROCKET_GRAVITY * step;
         r.trail.push({ x: r.x, y: r.y });
-        if (r.trail.length > 12) r.trail.shift();
+        if (r.trail.length > 16) r.trail.shift();
 
-        // 升空拖尾火花
-        if (particles.length < MAX_PARTICLES && Math.random() < 0.45) {
-          particles.push({
-            x: r.x + (Math.random() - 0.5) * 2,
-            y: r.y + 2,
-            vx: (Math.random() - 0.5) * 0.6,
-            vy: 0.4 + Math.random() * 0.7,
-            drag: 0.96,
-            gravity: 0.03,
-            life: 0.55,
-            decay: 0.035,
-            size: 1.1,
-            color: '#ffd98e',
-            twinkle: false,
+        // 升空尾喷火星
+        if (particles.length < MAX_PARTICLES && Math.random() < 0.72) {
+          addParticle({
+            x: r.x + (Math.random() - 0.5) * 2.5,
+            y: r.y + 3,
+            vx: (Math.random() - 0.5) * 0.9 - r.vx * 0.15,
+            vy: 0.5 + Math.random() * 1.1,
+            drag: 0.94,
+            gravity: 0.045,
+            life: 0.58,
+            decay: 0.032 + Math.random() * 0.018,
+            size: 1.25,
+            coreColor: '#fff8dc',
+            color: '#ffbe63',
+            emberColor: '#d96b27',
+            glitter: false,
             trail: [{ x: r.x, y: r.y }],
-            maxTrail: 2,
+            maxTrail: 3,
           });
         }
 
-        // 绘制彗星尾迹
-        for (let t = 1; t < r.trail.length; t++) {
-          const prev = r.trail[t - 1];
-          const curr = r.trail[t];
-          const ratio = t / r.trail.length;
-          ctx.globalAlpha = ratio * 0.78;
-          ctx.strokeStyle = ratio > 0.65 ? '#fff3cc' : '#ffad4d';
-          ctx.lineWidth = 1.1 + ratio * 1.9;
-          ctx.beginPath();
-          ctx.moveTo(prev.x, prev.y);
-          ctx.lineTo(curr.x, curr.y);
-          ctx.stroke();
+        // 双层加色彗星尾迹（外层暖金晕 + 内层炽白细线）
+        if (r.trail.length > 1) {
+          for (let t = 1; t < r.trail.length; t++) {
+            const prev = r.trail[t - 1];
+            const curr = r.trail[t];
+            const ratio = t / r.trail.length;
+
+            ctx.globalAlpha = ratio * 0.34;
+            ctx.strokeStyle = r.palette.accent;
+            ctx.lineWidth = 2.6 + ratio * 4.4;
+            ctx.beginPath();
+            ctx.moveTo(prev.x, prev.y);
+            ctx.lineTo(curr.x, curr.y);
+            ctx.stroke();
+
+            ctx.globalAlpha = ratio * 0.92;
+            ctx.strokeStyle = ratio > 0.65 ? '#ffffff' : '#ffe39e';
+            ctx.lineWidth = 0.8 + ratio * 1.8;
+            ctx.beginPath();
+            ctx.moveTo(prev.x, prev.y);
+            ctx.lineTo(curr.x, curr.y);
+            ctx.stroke();
+          }
         }
 
-        // 礼花弹高亮弹头
-        ctx.globalAlpha = 0.98;
-        ctx.fillStyle = '#fff8dc';
+        // 炽白弹头光晕 + 星核
+        const headGrad = ctx.createRadialGradient(r.x, r.y, 0, r.x, r.y, 13);
+        headGrad.addColorStop(0, '#ffffff');
+        headGrad.addColorStop(0.35, r.palette.main);
+        headGrad.addColorStop(1, 'rgba(255, 180, 90, 0)');
+        ctx.globalAlpha = 0.95;
+        ctx.fillStyle = headGrad;
         ctx.beginPath();
-        ctx.arc(r.x, r.y, 2.4, 0, Math.PI * 2);
+        ctx.arc(r.x, r.y, 13, 0, Math.PI * 2);
         ctx.fill();
 
-        if (r.vy >= -0.65 || r.y <= r.targetY) {
+        if (r.vy >= -0.7 || r.y <= r.targetY) {
           explodeFirework(r.x, r.y, r.style, r.palette, r.scale);
           rockets.splice(i, 1);
         }
       }
-      ctx.globalAlpha = 1;
 
-      // 4) 炸开后的烟花拖尾粒子
+      // 6) 炸开后的双层发光丝滑曳尾粒子 + 末段星钻闪烁 + 子母弹二段爆裂
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
         const dragPow = Math.pow(p.drag, step);
@@ -1214,6 +1452,13 @@ video {
         p.y += p.vy * step;
         p.life -= p.decay * step;
 
+        // 子母弹二段裂变炸开
+        if (p.splitAt && p.life <= p.splitAt) {
+          spawnSecondaryBurst(p.x, p.y, p.splitPalette, p.splitScale);
+          particles.splice(i, 1);
+          continue;
+        }
+
         if (p.life <= 0) {
           particles.splice(i, 1);
           continue;
@@ -1222,28 +1467,56 @@ video {
         p.trail.push({ x: p.x, y: p.y });
         if (p.trail.length > p.maxTrail) p.trail.shift();
 
-        const shimmer = p.twinkle && p.life < 0.45 ? (0.65 + 0.35 * Math.sin(ts * 0.025 + i)) : 1;
-        const alpha = Math.max(0, p.life * shimmer);
+        // 末段细腻星钻微闪（频率柔和、无频闪不适）
+        const shimmer = p.glitter && p.life < 0.42
+          ? (0.55 + 0.45 * Math.sin(ts * 0.018 + i * 1.7))
+          : 1;
+        const alpha = Math.max(0, Math.min(1, p.life * shimmer));
 
-        // 粒子曳光尾迹
+        // 粒子热演化色：刚炸开偏炽白 -> 中段饱和主题色 -> 末段暖余烬色
+        const activeColor = p.life > 0.82 ? p.coreColor : (p.life < 0.25 ? p.emberColor : p.color);
+        const radius = p.size * (0.4 + p.life * 0.72);
+
         if (p.trail.length > 1) {
-          const tail = p.trail[0];
-          ctx.globalAlpha = alpha * 0.55;
+          // 柔和外层辉光拖尾
+          ctx.globalAlpha = alpha * 0.26;
           ctx.strokeStyle = p.color;
-          ctx.lineWidth = Math.max(0.8, p.size * (0.4 + p.life * 0.6));
+          ctx.lineWidth = radius * 2.5;
           ctx.beginPath();
-          ctx.moveTo(tail.x, tail.y);
-          ctx.lineTo(p.x, p.y);
+          ctx.moveTo(p.trail[0].x, p.trail[0].y);
+          for (let t = 1; t < p.trail.length; t++) {
+            ctx.lineTo(p.trail[t].x, p.trail[t].y);
+          }
+          ctx.stroke();
+
+          // 清晰高亮核心流丝
+          ctx.globalAlpha = alpha * 0.82;
+          ctx.strokeStyle = activeColor;
+          ctx.lineWidth = Math.max(0.8, radius * 0.92);
+          ctx.beginPath();
+          ctx.moveTo(p.trail[0].x, p.trail[0].y);
+          for (let t = 1; t < p.trail.length; t++) {
+            ctx.lineTo(p.trail[t].x, p.trail[t].y);
+          }
           ctx.stroke();
         }
 
-        ctx.globalAlpha = alpha;
+        // 粒子光点外晕 + 炽白中心
+        ctx.globalAlpha = alpha * 0.42;
         ctx.fillStyle = p.color;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size * (0.45 + p.life * 0.55), 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, radius * 2.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = p.life > 0.45 ? p.coreColor : activeColor;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, radius * 0.9, 0, Math.PI * 2);
         ctx.fill();
       }
+
       ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
     }
     window.requestAnimationFrame(tick);
   }
@@ -1253,16 +1526,23 @@ video {
       fxPaused = false;
       syncPauseUI();
     }
-    launchRocket(width * (0.14 + Math.random() * 0.16), height * (0.16 + Math.random() * 0.18), {
-      style: 'double',
-      scale: 1.18,
+    // 按钮一次三连华丽齐射：左牡丹 + 右垂柳 + 中上高空心形
+    launchRocket(width * (0.14 + Math.random() * 0.14), height * (0.17 + Math.random() * 0.16), {
+      style: 'peony',
+      scale: 1.25,
     });
     window.setTimeout(() => {
-      launchRocket(width * (0.7 + Math.random() * 0.16), height * (0.16 + Math.random() * 0.18), {
+      launchRocket(width * (0.72 + Math.random() * 0.14), height * (0.17 + Math.random() * 0.16), {
         style: 'willow',
-        scale: 1.18,
+        scale: 1.25,
       });
-    }, 180);
+    }, 150);
+    window.setTimeout(() => {
+      launchRocket(width * 0.5, height * 0.14, {
+        style: Math.random() < 0.5 ? 'heart' : 'crossette',
+        scale: 1.12,
+      });
+    }, 310);
     showWish();
   });
 
@@ -1271,20 +1551,20 @@ video {
     syncPauseUI();
   });
 
-  // 点击页面空白背景处，从地面发射一发礼花直奔点击位置炸开
+  // 点击页面空白背景处，从地面发射一发大型礼花直奔指尖炸开
   document.addEventListener('pointerdown', (e) => {
     if (e.target.closest('video, button, a')) return;
     if (fxPaused) {
       fxPaused = false;
       syncPauseUI();
     }
-    launchRocket(e.clientX, e.clientY, { scale: 1.08 });
+    launchRocket(e.clientX, e.clientY, { scale: 1.18 });
   });
 
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) {
       lastFrameTs = performance.now();
-      nextAutoLaunchTs = lastFrameTs + 350;
+      nextAutoLaunchTs = lastFrameTs + 300;
     }
   });
 
@@ -1296,15 +1576,18 @@ video {
     seedEmbers();
   });
 
-  // 页面入场立刻从地面左右升空两发开场烟花
+  // 页面入场即刻三发华丽开场礼花从地面齐升
   if (!fxPaused) {
     window.setTimeout(() => {
-      launchRocket(width * 0.17, height * 0.22, { style: 'double', scale: 1.1 });
-    }, 180);
+      launchRocket(width * 0.16, height * 0.22, { style: 'peony', scale: 1.22 });
+    }, 120);
     window.setTimeout(() => {
-      launchRocket(width * 0.83, height * 0.22, { style: 'willow', scale: 1.1 });
-    }, 420);
-    nextAutoLaunchTs = performance.now() + 1400;
+      launchRocket(width * 0.84, height * 0.22, { style: 'brocade', scale: 1.22 });
+    }, 320);
+    window.setTimeout(() => {
+      launchRocket(width * 0.22, height * 0.36, { style: 'willow', scale: 1.12 });
+    }, 760);
+    nextAutoLaunchTs = performance.now() + 1350;
   }
 
   window.requestAnimationFrame(tick);
