@@ -85,24 +85,29 @@ body::before {
   z-index: 1;
 }
 
-/* 顶部左右迎新灯笼 */
+/* 顶部左右迎新宫廷灯笼 */
 .lanterns {
   position: fixed;
   inset: 0 0 auto 0;
   display: flex;
   justify-content: space-between;
-  padding: 0 clamp(10px, 4vw, 52px);
+  padding: 0 clamp(4px, 3vw, 44px);
   pointer-events: none;
   z-index: 2;
 }
 
 .lantern {
-  width: clamp(44px, 7vw, 72px);
+  width: clamp(62px, 8.8vw, 108px);
   height: auto;
   transform-origin: top center;
-  filter: drop-shadow(0 6px 12px rgba(255, 136, 48, 0.28));
-  opacity: 0.92;
+  opacity: 0.96;
   will-change: transform;
+}
+
+.lantern-char {
+  font-family: var(--font-brush);
+  font-size: 28px;
+  font-weight: 400;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -573,6 +578,14 @@ video {
 
 /* 手机端窄屏优化：严格保持 左「孙伟希」| 视频 | 右「王拓」 */
 @media (max-width: 680px) {
+  .lanterns {
+    padding: 0 2px;
+  }
+
+  .lantern {
+    width: clamp(48px, 13.5vw, 66px);
+  }
+
   .arena {
     grid-template-columns: 50px minmax(0, 1fr) 50px;
     gap: 8px;
@@ -638,43 +651,103 @@ video {
 <body>
 <canvas id="fx-canvas" aria-hidden="true"></canvas>
 
-<!-- 顶部对称暖光小灯笼 -->
+<!-- 顶部对称宫廷鎏金灯笼（新 / 年） -->
 <div class="lanterns" aria-hidden="true">
-  <svg class="lantern lantern--left" viewBox="0 0 80 124" fill="none">
-    <line x1="40" y1="0" x2="40" y2="20" stroke="#f6d58e" stroke-width="2"/>
-    <rect x="28" y="18" width="24" height="7" rx="3" fill="#f6d58e"/>
-    <ellipse cx="40" cy="54" rx="28" ry="30" fill="url(#lg1)" stroke="#f6d58e" stroke-width="1.8"/>
-    <path d="M40 24 C28 36 28 72 40 84 M40 24 C52 36 52 72 40 84" stroke="rgba(255,235,176,0.45)" stroke-width="1.2"/>
-    <text x="40" y="61" text-anchor="middle" fill="#fff2c2" font-size="20" font-family="STKaiti, serif">新</text>
-    <rect x="29" y="82" width="22" height="7" rx="3" fill="#f6d58e"/>
-    <line x1="35" y1="89" x2="34" y2="112" stroke="#f6d58e" stroke-width="1.5"/>
-    <line x1="40" y1="89" x2="40" y2="120" stroke="#ff9f43" stroke-width="2"/>
-    <line x1="45" y1="89" x2="46" y2="112" stroke="#f6d58e" stroke-width="1.5"/>
+  <svg style="position:absolute;width:0;height:0;overflow:hidden" focusable="false">
     <defs>
-      <radialGradient id="lg1" cx="40" cy="50" r="32" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#ff6b3d"/>
-        <stop offset="65%" stop-color="#c41e28"/>
-        <stop offset="100%" stop-color="#7c0e18"/>
+      <radialGradient id="lanternHalo" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#ff9b42" stop-opacity="0.44"/>
+        <stop offset="52%" stop-color="#e03a2f" stop-opacity="0.16"/>
+        <stop offset="100%" stop-color="#e03a2f" stop-opacity="0"/>
       </radialGradient>
+      <radialGradient id="silkRed" cx="50%" cy="46%" r="58%">
+        <stop offset="0%" stop-color="#ff9248"/>
+        <stop offset="28%" stop-color="#e6302e"/>
+        <stop offset="72%" stop-color="#a8131d"/>
+        <stop offset="100%" stop-color="#5d0710"/>
+      </radialGradient>
+      <linearGradient id="goldH" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#b97b28"/>
+        <stop offset="24%" stop-color="#f5d388"/>
+        <stop offset="50%" stop-color="#fff4c8"/>
+        <stop offset="76%" stop-color="#e8b85a"/>
+        <stop offset="100%" stop-color="#9e621c"/>
+      </linearGradient>
+      <linearGradient id="goldV" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#fff2c2"/>
+        <stop offset="55%" stop-color="#f2c464"/>
+        <stop offset="100%" stop-color="#b87624"/>
+      </linearGradient>
+      <linearGradient id="tasselRed" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#e83539" stop-opacity="0.95"/>
+        <stop offset="72%" stop-color="#c41926" stop-opacity="0.88"/>
+        <stop offset="100%" stop-color="#8c0d18" stop-opacity="0.25"/>
+      </linearGradient>
+      <linearGradient id="tasselGold" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#fff0bc" stop-opacity="0.95"/>
+        <stop offset="70%" stop-color="#eeb854" stop-opacity="0.85"/>
+        <stop offset="100%" stop-color="#b87522" stop-opacity="0.2"/>
+      </linearGradient>
+      <g id="lanternBody">
+        <!-- 背后暖烛漫射柔光 -->
+        <circle cx="70" cy="89" r="64" fill="url(#lanternHalo)"/>
+        <!-- 顶部丝绳与盘长中国结 -->
+        <line x1="70" y1="0" x2="70" y2="19" stroke="url(#goldV)" stroke-width="2.2"/>
+        <circle cx="70" cy="17" r="3" fill="url(#goldH)"/>
+        <path d="M70 19 L78 27 L70 35 L62 27 Z" fill="#b81722" stroke="url(#goldH)" stroke-width="1.5"/>
+        <path d="M70 22.5 L74.5 27 L70 31.5 L65.5 27 Z" fill="none" stroke="#ffeab0" stroke-width="1"/>
+        <circle cx="70" cy="38" r="3.4" fill="url(#goldH)"/>
+        <!-- 雕花鎏金顶冠 -->
+        <path d="M55 41 Q70 38.5 85 41 L89 47 Q70 49.5 51 47 Z" fill="url(#goldH)"/>
+        <path d="M47 47 Q70 44.5 93 47 L96 54 Q70 57 44 54 Z" fill="url(#goldH)" stroke="#8b5216" stroke-width="0.6"/>
+        <path d="M56 48 V53.5 M63 47.5 V54 M70 47.5 V54.2 M77 47.5 V54 M84 48 V53.5" stroke="rgba(120,62,12,0.5)" stroke-width="1"/>
+        <!-- 饱满扁圆绸缎灯身 -->
+        <path d="M45 53 C21 57 17 75 17 89 C17 104 22 121 46 125 Q70 128 94 125 C118 121 123 104 123 89 C123 75 119 57 95 53 Q70 50.5 45 53 Z" fill="url(#silkRed)" stroke="url(#goldH)" stroke-width="1.5"/>
+        <!-- 立体灯骨瓣纹（凹影 + 柔金反光） -->
+        <path d="M53 52.5 C31 64 31 114 53 125.5 M87 52.5 C109 64 109 114 87 125.5" stroke="rgba(86,6,14,0.52)" stroke-width="2" fill="none"/>
+        <path d="M54 52.8 C33 64 33 114 54 125.2 M86 52.8 C107 64 107 114 86 125.2" stroke="rgba(255,224,154,0.42)" stroke-width="1" fill="none"/>
+        <path d="M62 52 C48 66 48 112 62 126 M78 52 C92 66 92 112 78 126" stroke="rgba(86,6,14,0.42)" stroke-width="1.6" fill="none"/>
+        <path d="M63 52.2 C50 66 50 112 63 125.8 M77 52.2 C90 66 90 112 77 125.8" stroke="rgba(255,226,160,0.36)" stroke-width="0.9" fill="none"/>
+        <!-- 顶部丝绸柔光高光 -->
+        <ellipse cx="70" cy="64" rx="26" ry="7" fill="rgba(255,244,208,0.14)"/>
+        <!-- 居中鎏金花窗徽章 -->
+        <circle cx="70" cy="89" r="21.5" fill="rgba(116,10,20,0.42)" stroke="url(#goldH)" stroke-width="1.4"/>
+        <circle cx="70" cy="89" r="18.2" fill="none" stroke="rgba(255,232,172,0.55)" stroke-width="0.8" stroke-dasharray="2.5 2"/>
+        <circle cx="70" cy="67.5" r="1.6" fill="#fff0bc"/>
+        <circle cx="70" cy="110.5" r="1.6" fill="#fff0bc"/>
+        <circle cx="48.5" cy="89" r="1.6" fill="#fff0bc"/>
+        <circle cx="91.5" cy="89" r="1.6" fill="#fff0bc"/>
+        <!-- 雕花鎏金底座莲托 -->
+        <path d="M45 124 Q70 127 95 124 L91 131 Q70 134 49 131 Z" fill="url(#goldH)" stroke="#8b5216" stroke-width="0.6"/>
+        <path d="M53 131 Q70 133.5 87 131 L83 136 Q70 138 57 136 Z" fill="url(#goldH)"/>
+        <!-- 吊坠珠与钟形金穗帽 -->
+        <line x1="70" y1="136" x2="70" y2="152" stroke="url(#goldV)" stroke-width="2"/>
+        <circle cx="70" cy="143" r="4.2" fill="#d9242e" stroke="url(#goldH)" stroke-width="1.2"/>
+        <circle cx="68.8" cy="141.6" r="1.2" fill="rgba(255,244,214,0.75)"/>
+        <circle cx="70" cy="150.5" r="2.6" fill="url(#goldH)"/>
+        <path d="M62 153 Q70 151.5 78 153 L81.5 162.5 Q70 165.5 58.5 162.5 Z" fill="url(#goldH)" stroke="#8b5216" stroke-width="0.6"/>
+        <!-- 多丝垂坠金红流苏 -->
+        <g stroke-linecap="round">
+          <path d="M60.5 163 Q57 178 55 193" stroke="url(#tasselRed)" stroke-width="1.8" fill="none"/>
+          <path d="M63 163.5 Q60.5 180 59.5 199" stroke="url(#tasselGold)" stroke-width="1.4" fill="none"/>
+          <path d="M65.5 164 Q64 182 63.5 204" stroke="url(#tasselRed)" stroke-width="2" fill="none"/>
+          <path d="M67.8 164.2 Q67.2 184 67 207" stroke="url(#tasselGold)" stroke-width="1.4" fill="none"/>
+          <path d="M70 164.4 L70 210" stroke="url(#tasselRed)" stroke-width="2.2" fill="none"/>
+          <path d="M72.2 164.2 Q72.8 184 73 207" stroke="url(#tasselGold)" stroke-width="1.4" fill="none"/>
+          <path d="M74.5 164 Q76 182 76.5 204" stroke="url(#tasselRed)" stroke-width="2" fill="none"/>
+          <path d="M77 163.5 Q79.5 180 80.5 199" stroke="url(#tasselGold)" stroke-width="1.4" fill="none"/>
+          <path d="M79.5 163 Q83 178 85 193" stroke="url(#tasselRed)" stroke-width="1.8" fill="none"/>
+        </g>
+      </g>
     </defs>
   </svg>
-  <svg class="lantern lantern--right" viewBox="0 0 80 124" fill="none">
-    <line x1="40" y1="0" x2="40" y2="20" stroke="#f6d58e" stroke-width="2"/>
-    <rect x="28" y="18" width="24" height="7" rx="3" fill="#f6d58e"/>
-    <ellipse cx="40" cy="54" rx="28" ry="30" fill="url(#lg2)" stroke="#f6d58e" stroke-width="1.8"/>
-    <path d="M40 24 C28 36 28 72 40 84 M40 24 C52 36 52 72 40 84" stroke="rgba(255,235,176,0.45)" stroke-width="1.2"/>
-    <text x="40" y="61" text-anchor="middle" fill="#fff2c2" font-size="20" font-family="STKaiti, serif">年</text>
-    <rect x="29" y="82" width="22" height="7" rx="3" fill="#f6d58e"/>
-    <line x1="35" y1="89" x2="34" y2="112" stroke="#f6d58e" stroke-width="1.5"/>
-    <line x1="40" y1="89" x2="40" y2="120" stroke="#ff9f43" stroke-width="2"/>
-    <line x1="45" y1="89" x2="46" y2="112" stroke="#f6d58e" stroke-width="1.5"/>
-    <defs>
-      <radialGradient id="lg2" cx="40" cy="50" r="32" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#ff6b3d"/>
-        <stop offset="65%" stop-color="#c41e28"/>
-        <stop offset="100%" stop-color="#7c0e18"/>
-      </radialGradient>
-    </defs>
+  <svg class="lantern lantern--left" viewBox="0 0 140 218" fill="none">
+    <use href="#lanternBody"/>
+    <text class="lantern-char" x="70" y="99" text-anchor="middle" fill="#fff4cc">新</text>
+  </svg>
+  <svg class="lantern lantern--right" viewBox="0 0 140 218" fill="none">
+    <use href="#lanternBody"/>
+    <text class="lantern-char" x="70" y="99" text-anchor="middle" fill="#fff4cc">年</text>
   </svg>
 </div>
 
